@@ -4,7 +4,7 @@ esphome:
 
   includes:
     - <driver/usb_serial_jtag.h>
-    - "esphome/components/json/json_util.h"
+    - <ArduinoJson.h>
     - <cmath>
 
   on_boot:
