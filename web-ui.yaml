@@ -1,0 +1,9 @@
+# Web UI package for Synology Disk Monitor.
+# disk_monitor.js is resolved relative to this remote package file by current ESPHome.
+web_server:
+  port: 8787
+  version: 3
+  css_url: ""
+  js_url: ""
+  js_include: disk_monitor.js
+  log: false
