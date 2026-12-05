@@ -158,7 +158,7 @@ binary_sensor:
     update_interval: never
 
 interval:
-  # Приём USB
+  # Приём USB и проверка JSON
   - interval: 50ms
     then:
       - lambda: |-
@@ -169,12 +169,7 @@ interval:
           uint8_t data[64];
 
           while (true) {
-            int len = usb_serial_jtag_read_bytes(
-              data,
-              sizeof(data),
-              0
-            );
-
+            int len = usb_serial_jtag_read_bytes(data, sizeof(data), 0);
             if (len <= 0) {
               break;
             }
@@ -182,164 +177,154 @@ interval:
             for (int i = 0; i < len; i++) {
               char c = (char)data[i];
 
-              if (c == '\n') {
-                if (id(rx_discard)) {
-                  id(rx_discard) = false;
-                  id(rx_line).clear();
-
-                  id(rx_ok).publish_state(false);
-                  id(rx_status).publish_state("ОШИБКА: слишком длинная строка");
-                  continue;
+              if (c != '\n') {
+                if (!id(rx_discard)) {
+                  if (id(rx_line).size() < 2048) {
+                    id(rx_line) += c;
+                  } else {
+                    id(rx_line).clear();
+                    id(rx_discard) = true;
+                  }
                 }
+                continue;
+              }
 
-                std::string json = id(rx_line);
+              if (id(rx_discard)) {
+                id(rx_discard) = false;
                 id(rx_line).clear();
+                id(rx_ok).publish_state(false);
+                id(rx_status).publish_state("ОШИБКА: строка длиннее 2048 байт");
+                continue;
+              }
 
-                if (!json.empty() && json.back() == '\r') {
-                  json.pop_back();
+              std::string json = id(rx_line);
+              id(rx_line).clear();
+
+              if (!json.empty() && json.back() == '\r') {
+                json.pop_back();
+              }
+              if (json.empty()) {
+                continue;
+              }
+
+              JsonDocument doc;
+              DeserializationError error = deserializeJson(doc, json);
+
+              if (error) {
+                id(rx_ok).publish_state(false);
+                id(rx_status).publish_state("ОШИБКА: некорректный JSON");
+                ESP_LOGW("usb", "JSON parse error: %s", error.c_str());
+                continue;
+              }
+
+              if (!doc.is<JsonObject>() || !doc["disks"].is<JsonArray>()) {
+                id(rx_ok).publish_state(false);
+                id(rx_status).publish_state("ОШИБКА: ожидался объект с массивом disks");
+                ESP_LOGW("usb", "Unexpected JSON structure");
+                continue;
+              }
+
+              JsonArray disks = doc["disks"].as<JsonArray>();
+
+              // Сначала проверяем ВСЕ записи. Текущие показания не меняем,
+              // пока сообщение целиком не прошло проверку.
+              char disk_ids[8][32] = {};
+              float disk_temps[8] = {};
+              int total_disks = 0;
+              bool invalid_disk = false;
+
+              for (JsonVariant entry : disks) {
+                if (!entry.is<JsonObject>()) {
+                  invalid_disk = true;
+                  break;
                 }
 
-                if (json.empty()) {
-                  continue;
+                JsonObject disk = entry.as<JsonObject>();
+
+                if (!disk["id"].is<const char *>() ||
+                    !(disk["temp"].is<int>() || disk["temp"].is<float>())) {
+                  invalid_disk = true;
+                  break;
                 }
 
-                // Полноценная проверка JSON
-                JsonDocument doc;
-                DeserializationError error = deserializeJson(doc, json);
+                const char *disk_id = disk["id"];
+                float temp = disk["temp"].as<float>();
 
-                if (error) {
-                  id(rx_ok).publish_state(false);
-                  id(rx_status).publish_state("ОШИБКА: некорректный JSON");
-                  ESP_LOGW("usb", "JSON error: %s", error.c_str());
-                  continue;
+                if (disk_id == nullptr || disk_id[0] == '\0' ||
+                    strlen(disk_id) >= sizeof(disk_ids[0]) ||
+                    !isfinite(temp) || temp < -20 || temp > 150) {
+                  invalid_disk = true;
+                  break;
                 }
 
-                // Проверяем наличие массива disks
-                if (!doc["disks"].is<JsonArray>()) {
-                  id(rx_ok).publish_state(false);
-                  id(rx_status).publish_state("ОШИБКА: нет массива disks");
-                  ESP_LOGW("usb", "Missing disks array");
-                  continue;
+                if (total_disks < 8) {
+                  strlcpy(disk_ids[total_disks], disk_id, sizeof(disk_ids[0]));
+                  disk_temps[total_disks] = temp;
                 }
 
-                JsonArray disks = doc["disks"].as<JsonArray>();
+                total_disks++;
+              }
 
-                int count = 0;
-                int displayed = 0;
-                bool invalid_disk = false;
+              if (invalid_disk) {
+                id(rx_ok).publish_state(false);
+                id(rx_status).publish_state("ОШИБКА: некорректная запись диска");
+                ESP_LOGW("usb", "Invalid disk entry; previous readings preserved");
+                continue;
+              }
 
-                // Сначала очищаем предыдущие значения
-                id(disk_1).publish_state("—");
-                id(disk_2).publish_state("—");
-                id(disk_3).publish_state("—");
-                id(disk_4).publish_state("—");
-                id(disk_5).publish_state("—");
-                id(disk_6).publish_state("—");
-                id(disk_7).publish_state("—");
-                id(disk_8).publish_state("—");
+              // Сообщение полностью корректно. Теперь обновляем отображение.
+              id(disk_1).publish_state("—");
+              id(disk_2).publish_state("—");
+              id(disk_3).publish_state("—");
+              id(disk_4).publish_state("—");
+              id(disk_5).publish_state("—");
+              id(disk_6).publish_state("—");
+              id(disk_7).publish_state("—");
+              id(disk_8).publish_state("—");
 
-                for (JsonObject disk : disks) {
-                  if (!disk["id"].is<const char *>() ||
-                      !disk["temp"].is<float>() &&
-                      !disk["temp"].is<int>()) {
-                    invalid_disk = true;
-                    continue;
-                  }
+              for (int n = 0; n < total_disks && n < 8; n++) {
+                char value[80];
+                snprintf(value, sizeof(value), "%s  —  %.1f °C",
+                         disk_ids[n], disk_temps[n]);
 
-                  const char *disk_id = disk["id"];
-
-                  if (disk_id == nullptr || strlen(disk_id) == 0) {
-                    invalid_disk = true;
-                    continue;
-                  }
-
-                  float temp = disk["temp"].as<float>();
-
-                  if (!isfinite(temp) || temp < -20 || temp > 150) {
-                    invalid_disk = true;
-                    continue;
-                  }
-
-                  char value[80];
-
-                  snprintf(
-                    value,
-                    sizeof(value),
-                    "%s  —  %.1f °C",
-                    disk_id,
-                    temp
-                  );
-
-                  switch (displayed) {
-                    case 0: id(disk_1).publish_state(value); break;
-                    case 1: id(disk_2).publish_state(value); break;
-                    case 2: id(disk_3).publish_state(value); break;
-                    case 3: id(disk_4).publish_state(value); break;
-                    case 4: id(disk_5).publish_state(value); break;
-                    case 5: id(disk_6).publish_state(value); break;
-                    case 6: id(disk_7).publish_state(value); break;
-                    case 7: id(disk_8).publish_state(value); break;
-                  }
-
-                  displayed++;
-                  count++;
-                }
-
-                id(disk_count).publish_state(count);
-
-                // Принимаем сообщение как корректное,
-                // только если есть хотя бы один диск с температурой.
-                if (count > 0) {
-                  id(has_valid_data) = true;
-                  id(last_valid_ms) = millis();
-
-                  id(rx_ok).publish_state(true);
-
-                  char status[96];
-
-                  snprintf(
-                    status,
-                    sizeof(status),
-                    "OK — разобрано дисков: %d",
-                    count
-                  );
-
-                  id(rx_status).publish_state(status);
-
-                  ESP_LOGI("usb", "Valid JSON: %d disks", count);
-                } else {
-                  id(rx_ok).publish_state(false);
-
-                  id(rx_status).publish_state(
-                    "ОШИБКА: нет корректных температур"
-                  );
-                }
-
-                if (invalid_disk) {
-                  ESP_LOGW("usb", "Some disk entries were invalid");
-                }
-
-              } else if (!id(rx_discard)) {
-                if (id(rx_line).size() < 2048) {
-                  id(rx_line) += c;
-                } else {
-                  id(rx_line).clear();
-                  id(rx_discard) = true;
+                switch (n) {
+                  case 0: id(disk_1).publish_state(value); break;
+                  case 1: id(disk_2).publish_state(value); break;
+                  case 2: id(disk_3).publish_state(value); break;
+                  case 3: id(disk_4).publish_state(value); break;
+                  case 4: id(disk_5).publish_state(value); break;
+                  case 5: id(disk_6).publish_state(value); break;
+                  case 6: id(disk_7).publish_state(value); break;
+                  case 7: id(disk_8).publish_state(value); break;
                 }
               }
+
+              id(disk_count).publish_state(total_disks);
+              id(has_valid_data) = true;
+              id(last_valid_ms) = millis();
+              id(rx_ok).publish_state(true);
+
+              char status[96];
+              if (total_disks > 8) {
+                snprintf(status, sizeof(status),
+                         "OK — принято дисков: %d, показано первых 8", total_disks);
+              } else {
+                snprintf(status, sizeof(status),
+                         "OK — JSON проверен, дисков: %d", total_disks);
+              }
+
+              id(rx_status).publish_state(status);
+              ESP_LOGI("usb", "Valid JSON received: %d disks", total_disks);
             }
           }
 
-  # Контроль актуальности данных
+  # Контроль актуальности связи с NAS
   - interval: 1s
     then:
       - lambda: |-
-          if (!id(has_valid_data)) {
-            return;
-          }
-
-          if (millis() - id(last_valid_ms) > 90000) {
+          if (id(has_valid_data) &&
+              millis() - id(last_valid_ms) > 90000) {
             id(rx_ok).publish_state(false);
-            id(rx_status).publish_state("НЕТ СВЕЖИХ ДАННЫХ");
+            id(rx_status).publish_state("НЕТ СВЕЖИХ ДАННЫХ — показания устарели");
             id(has_valid_data) = false;
           }
