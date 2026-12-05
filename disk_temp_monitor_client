@@ -1,13 +1,9 @@
-
 esphome:
   name: esp32c3-usb-json
   friendly_name: Synology Disk Monitor
 
   includes:
     - <driver/usb_serial_jtag.h>
-
-  libraries:
-    - bblanchon/ArduinoJson@7.2.0
 
   on_boot:
     priority: -100
@@ -17,15 +13,15 @@ esphome:
             usb_serial_jtag_driver_config_t cfg = {};
             cfg.tx_buffer_size = 512;
             cfg.rx_buffer_size = 1024;
+            
 
             esp_err_t err = usb_serial_jtag_driver_install(&cfg);
 
             if (err == ESP_OK) {
               id(usb_ready) = true;
-              ESP_LOGI("usb", "USB Serial/JTAG started");
+              ESP_LOGI("usb", "USB Serial/JTAG driver started");
             } else {
               ESP_LOGE("usb", "USB driver error: %d", (int)err);
-              id(rx_status).publish_state("Ошибка USB");
             }
           } else {
             id(usb_ready) = true;
@@ -39,6 +35,7 @@ esp32:
     sdkconfig_options:
       CONFIG_ESP_CONSOLE_NONE: "y"
 
+# Буфер входящей строки и состояние USB
 globals:
   - id: usb_ready
     type: bool
@@ -48,18 +45,7 @@ globals:
     type: std::string
     initial_value: '""'
 
-  - id: rx_discard
-    type: bool
-    initial_value: "false"
-
-  - id: has_valid_data
-    type: bool
-    initial_value: "false"
-
-  - id: last_valid_ms
-    type: uint32_t
-    initial_value: "0"
-
+# Wi-Fi
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
@@ -70,6 +56,8 @@ wifi:
 
 captive_portal:
 
+# Логи ESPHome не отправляются через USB.
+# API оставлен для просмотра логов по Wi-Fi из ESPHome Dashboard.
 logger:
   level: DEBUG
   baud_rate: 0
@@ -80,199 +68,41 @@ api:
 ota:
   - platform: esphome
 
+# Веб-интерфейс с температурами
 web_server:
   port: 8787
-  version: 3
-  log: false
 
 sensor:
   - platform: template
     name: "Количество дисков"
     id: disk_count
     accuracy_decimals: 0
-    icon: mdi:harddisk
     update_interval: never
 
 text_sensor:
   - platform: template
-    name: "Приём данных"
-    id: rx_status
-    icon: mdi:usb
+    name: "Температуры дисков"
+    id: disk_list
     update_interval: never
 
-  - platform: template
-    name: "Диски"
-    id: disks_list
-    icon: mdi:harddisk
-    update_interval: never
-
-binary_sensor:
-  - platform: template
-    name: "Приём данных"
-    id: rx_ok
-    icon: mdi:heart
-
-script:
-  - id: rx_heart_pulse
-    mode: restart
-    then:
-      - delay: 500ms
-      - binary_sensor.template.publish:
-          id: rx_ok
-          state: OFF
-
+# Приём JSON через USB
 interval:
-  # Приём USB и проверка JSON
   - interval: 50ms
     then:
       - lambda: |-
-          if (!id(usb_ready)) {
-            return;
-          }
+          if (!usb_serial_jtag_is_driver_installed()) {
+            usb_serial_jtag_driver_config_t cfg = {};
+            cfg.tx_buffer_size = 512;
+            cfg.rx_buffer_size = 1024;
 
-          uint8_t data[64];
+            esp_err_t err = usb_serial_jtag_driver_install(&cfg);
 
-          while (true) {
-            int len = usb_serial_jtag_read_bytes(data, sizeof(data), 0);
-            if (len <= 0) {
-              break;
+            if (err == ESP_OK) {
+              id(usb_ready) = true;
+              ESP_LOGI("usb", "USB Serial/JTAG driver started");
+            } else {
+              ESP_LOGE("usb", "USB driver error: %d", (int)err);
             }
-
-            for (int i = 0; i < len; i++) {
-              char c = (char)data[i];
-
-              if (c != '\n') {
-                if (!id(rx_discard)) {
-                  if (id(rx_line).size() < 2048) {
-                    id(rx_line) += c;
-                  } else {
-                    id(rx_line).clear();
-                    id(rx_discard) = true;
-                  }
-                }
-                continue;
-              }
-
-              if (id(rx_discard)) {
-                id(rx_discard) = false;
-                id(rx_line).clear();
-                id(rx_ok).publish_state(false);
-                id(rx_status).publish_state("ОШИБКА: строка длиннее 2048 байт");
-                continue;
-              }
-
-              std::string json = id(rx_line);
-              id(rx_line).clear();
-
-              if (!json.empty() && json.back() == '\r') {
-                json.pop_back();
-              }
-              if (json.empty()) {
-                continue;
-              }
-
-              JsonDocument doc;
-              DeserializationError error = deserializeJson(doc, json);
-
-              if (error) {
-                id(rx_ok).publish_state(false);
-                id(rx_status).publish_state("ОШИБКА: некорректный JSON");
-                ESP_LOGW("usb", "JSON parse error: %s", error.c_str());
-                continue;
-              }
-
-              if (!doc.is<JsonObject>() || !doc["disks"].is<JsonArray>()) {
-                id(rx_ok).publish_state(false);
-                id(rx_status).publish_state("ОШИБКА: ожидался объект с массивом disks");
-                ESP_LOGW("usb", "Unexpected JSON structure");
-                continue;
-              }
-
-              JsonArray disks = doc["disks"].as<JsonArray>();
-
-              // Сначала проверяем весь массив. При ошибке старый список сохраняется.
-              int total_disks = 0;
-              bool invalid_disk = false;
-
-              for (JsonVariant entry : disks) {
-                if (!entry.is<JsonObject>()) {
-                  invalid_disk = true;
-                  break;
-                }
-
-                JsonObject disk = entry.as<JsonObject>();
-
-                if (!disk["id"].is<const char *>() ||
-                    !(disk["temp"].is<int>() || disk["temp"].is<float>())) {
-                  invalid_disk = true;
-                  break;
-                }
-
-                const char *disk_id = disk["id"];
-                float temp = disk["temp"].as<float>();
-
-                if (disk_id == nullptr || disk_id[0] == '\\0' ||
-                    strlen(disk_id) >= 32 ||
-                    !std::isfinite(temp) || temp < -20 || temp > 150) {
-                  invalid_disk = true;
-                  break;
-                }
-
-                total_disks++;
-              }
-
-              if (invalid_disk) {
-                id(rx_ok).publish_state(false);
-                id(rx_status).publish_state("ОШИБКА: некорректная запись диска");
-                ESP_LOGW("usb", "Invalid disk entry; previous readings preserved");
-                continue;
-              }
-
-              // Формируем динамический список: число строк не ограничено восемью.
-              std::string disk_rows;
-              int row = 0;
-
-              for (JsonVariant entry : disks) {
-                JsonObject disk = entry.as<JsonObject>();
-                const char *disk_id = disk["id"];
-                float temp = disk["temp"].as<float>();
-
-                if (!disk_rows.empty()) {
-                  disk_rows += "\n";
-                }
-
-                char value[96];
-                snprintf(value, sizeof(value), "%s  —  %.1f °C", disk_id, temp);
-                disk_rows += value;
-                row++;
-              }
-
-              if (total_disks == 0) {
-                disk_rows = "Диски не обнаружены";
-              }
-
-              id(disks_list).publish_state(disk_rows);
-              id(disk_count).publish_state(total_disks);
-              id(has_valid_data) = true;
-              id(last_valid_ms) = millis();
-              id(rx_ok).publish_state(true);
-              id(rx_heart_pulse).execute();
-
-              char status[96];
-              snprintf(status, sizeof(status),
-                       "OK — JSON проверен, дисков: %d", total_disks);
-
-              id(rx_status).publish_state(status);
-              ESP_LOGI("usb", "Valid JSON received: %d disks", total_disks);
-            }
-          }
-
-  # Контроль актуальности связи с NAS
-  - interval: 1s
-    then:
-      - lambda: |-
-          if (id(has_valid_data) &&
-              millis() - id(last_valid_ms) > 90000) {
-            id(rx_status).publish_state("НЕТ СВЕЖИХ ДАННЫХ — показания устарели");
-            id(has_valid_data) = false;
+          } else {
+            id(usb_ready) = true;
           }
