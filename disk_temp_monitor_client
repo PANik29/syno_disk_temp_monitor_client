@@ -85,24 +85,144 @@ text_sensor:
     id: disk_list
     update_interval: never
 
+
 # Приём JSON через USB
 interval:
   - interval: 50ms
     then:
       - lambda: |-
-          if (!usb_serial_jtag_is_driver_installed()) {
-            usb_serial_jtag_driver_config_t cfg = {};
-            cfg.tx_buffer_size = 512;
-            cfg.rx_buffer_size = 1024;
+          if (!id(usb_ready)) {
+            return;
+          }
 
-            esp_err_t err = usb_serial_jtag_driver_install(&cfg);
+          uint8_t data[64];
 
-            if (err == ESP_OK) {
-              id(usb_ready) = true;
-              ESP_LOGI("usb", "USB Serial/JTAG driver started");
-            } else {
-              ESP_LOGE("usb", "USB driver error: %d", (int)err);
+          // Читаем всё, что уже поступило по USB.
+          while (true) {
+            int len = usb_serial_jtag_read_bytes(
+              data,
+              sizeof(data),
+              0
+            );
+
+            if (len <= 0) {
+              break;
             }
-          } else {
-            id(usb_ready) = true;
+
+            for (int i = 0; i < len; i++) {
+              char c = (char)data[i];
+
+              if (c == '\n') {
+                std::string json = id(rx_line);
+                id(rx_line).clear();
+
+                // Убираем CR из окончания CRLF.
+                if (!json.empty() && json.back() == '\r') {
+                  json.pop_back();
+                }
+
+                // Проверяем, что это сообщение с массивом disks.
+                if (json.find("\"disks\"") == std::string::npos) {
+                  continue;
+                }
+
+                size_t array_pos = json.find('[');
+                if (array_pos == std::string::npos) {
+                  continue;
+                }
+
+                int count = 0;
+                std::string result;
+
+                size_t pos = array_pos + 1;
+
+                while (true) {
+                  size_t obj_start = json.find('{', pos);
+                  size_t array_end = json.find(']', pos);
+
+                  if (obj_start == std::string::npos ||
+                      (array_end != std::string::npos &&
+                       array_end < obj_start)) {
+                    break;
+                  }
+
+                  size_t obj_end = json.find('}', obj_start);
+                  if (obj_end == std::string::npos) {
+                    break;
+                  }
+
+                  std::string item = json.substr(
+                    obj_start,
+                    obj_end - obj_start + 1
+                  );
+
+                  // Читаем ID диска.
+                  std::string disk_id = "disk";
+
+                  size_t id_pos = item.find("\"id\"");
+                  if (id_pos != std::string::npos) {
+                    id_pos = item.find(':', id_pos);
+                    if (id_pos != std::string::npos) {
+                      id_pos = item.find('"', id_pos);
+                      if (id_pos != std::string::npos) {
+                        size_t id_end = item.find('"', id_pos + 1);
+                        if (id_end != std::string::npos) {
+                          disk_id = item.substr(
+                            id_pos + 1,
+                            id_end - id_pos - 1
+                          );
+                        }
+                      }
+                    }
+                  }
+
+                  // Читаем температуру.
+                  size_t temp_pos = item.find("\"temp\"");
+                  if (temp_pos != std::string::npos) {
+                    temp_pos = item.find(':', temp_pos);
+
+                    if (temp_pos != std::string::npos) {
+                      const char *start = item.c_str() + temp_pos + 1;
+                      char *end_ptr = nullptr;
+
+                      long temp = strtol(start, &end_ptr, 10);
+
+                      if (end_ptr != start) {
+                        if (count > 0) {
+                          result += "; ";
+                        }
+
+                        result += disk_id;
+                        result += ": ";
+                        result += std::to_string(temp);
+                        result += " °C";
+
+                        count++;
+                      }
+                    }
+                  }
+
+                  pos = obj_end + 1;
+                }
+
+                id(disk_count).publish_state(count);
+
+                if (count > 0) {
+                  id(disk_list).publish_state(result);
+                  ESP_LOGI("usb", "Получено дисков: %d", count);
+                  ESP_LOGD("usb", "%s", result.c_str());
+                } else {
+                  id(disk_list).publish_state("Нет данных о дисках");
+                  ESP_LOGW("usb", "В JSON нет температур дисков");
+                }
+              } else {
+                // Защита от переполнения буфера.
+                if (id(rx_line).size() < 1024) {
+                  id(rx_line) += c;
+                } else {
+                  id(rx_line).clear();
+                  ESP_LOGW("usb", "Входная строка слишком длинная");
+                }
+              }
+            }
           }
