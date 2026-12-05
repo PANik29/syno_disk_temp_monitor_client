@@ -4,7 +4,7 @@ esphome:
 
   includes:
     - <driver/usb_serial_jtag.h>
-    - <cJSON.h>
+    - "esphome/components/json/json_util.h"
     - <cmath>
 
   on_boot:
@@ -112,16 +112,50 @@ interval:
                 continue;
               }
 
-              cJSON *root = cJSON_ParseWithLength(line.c_str(), line.size());
-              if (root == nullptr) {
-                ESP_LOGW("usb", "Invalid JSON received");
+              JsonDocument doc;
+              DeserializationError json_error = deserializeJson(doc, line);
+              if (json_error) {
+                ESP_LOGW("usb", "Invalid JSON received: %s", json_error.c_str());
                 continue;
               }
 
-              cJSON *disks = cJSON_GetObjectItemCaseSensitive(root, "disks");
-              if (!cJSON_IsArray(disks)) {
+              JsonArray disks = doc["disks"].as<JsonArray>();
+              if (disks.isNull()) {
                 ESP_LOGW("usb", "JSON has no disks array");
-                cJSON_Delete(root);
+                continue;
+              }
+
+              // Build a clean array containing only entries with a valid ID and temperature.
+              JsonDocument clean_doc;
+              JsonArray clean_disks = clean_doc.to<JsonArray>();
+              int count = 0;
+
+              for (JsonObject disk : disks) {
+                const char *disk_id = disk["id"] | (const char *) nullptr;
+                if (disk_id == nullptr || disk_id[0] == '\\0' ||
+                    !disk["temp"].is<float>() && !disk["temp"].is<int>()) {
+                  continue;
+                }
+
+                const float temperature = disk["temp"].as<float>();
+                if (!std::isfinite(temperature) || temperature < -20.0f || temperature > 150.0f) {
+                  continue;
+                }
+
+                JsonObject clean_disk = clean_disks.add<JsonObject>();
+                clean_disk["id"] = disk_id;
+                clean_disk["temp"] = temperature;
+                count++;
+              }
+
+              if (count > 0) {
+                std::string json_out;
+                serializeJson(clean_doc, json_out);
+                id(disk_json).publish_state(json_out);
+                ESP_LOGI("usb", "Valid JSON received: %d disk(s)", count);
+              } else {
+                ESP_LOGW("usb", "JSON disks array contains no valid temperatures");
+              }
                 continue;
               }
 
