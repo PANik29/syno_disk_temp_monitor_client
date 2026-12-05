@@ -132,7 +132,7 @@ interval:
 
               for (JsonObject disk : disks) {
                 const char *disk_id = disk["id"] | (const char *) nullptr;
-                if (disk_id == nullptr || disk_id[0] == '\\0' ||
+                if (disk_id == nullptr || disk_id[0] == '\0' ||
                     !disk["temp"].is<float>() && !disk["temp"].is<int>()) {
                   continue;
                 }
