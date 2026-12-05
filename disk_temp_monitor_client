@@ -1,0 +1,345 @@
+
+esphome:
+  name: esp32c3-usb-json
+  friendly_name: Synology Disk Monitor
+
+  includes:
+    - <driver/usb_serial_jtag.h>
+
+  libraries:
+    - bblanchon/ArduinoJson@7.2.0
+
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          if (!usb_serial_jtag_is_driver_installed()) {
+            usb_serial_jtag_driver_config_t cfg = {};
+            cfg.tx_buffer_size = 512;
+            cfg.rx_buffer_size = 1024;
+
+            esp_err_t err = usb_serial_jtag_driver_install(&cfg);
+
+            if (err == ESP_OK) {
+              id(usb_ready) = true;
+              ESP_LOGI("usb", "USB Serial/JTAG started");
+            } else {
+              ESP_LOGE("usb", "USB driver error: %d", (int)err);
+              id(rx_status).publish_state("Ошибка USB");
+            }
+          } else {
+            id(usb_ready) = true;
+          }
+
+esp32:
+  board: esp32-s3-devkitc1-n8r8
+  variant: ESP32S3
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP_CONSOLE_NONE: "y"
+
+globals:
+  - id: usb_ready
+    type: bool
+    initial_value: "false"
+
+  - id: rx_line
+    type: std::string
+    initial_value: '""'
+
+  - id: rx_discard
+    type: bool
+    initial_value: "false"
+
+  - id: has_valid_data
+    type: bool
+    initial_value: "false"
+
+  - id: last_valid_ms
+    type: uint32_t
+    initial_value: "0"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  ap:
+    ssid: "Synology-Monitor"
+    password: "12345678"
+
+captive_portal:
+
+logger:
+  level: DEBUG
+  baud_rate: 0
+  hardware_uart: UART0
+
+api:
+
+ota:
+  - platform: esphome
+
+web_server:
+  port: 8787
+  version: 3
+  log: false
+
+sensor:
+  - platform: template
+    name: "Количество дисков"
+    id: disk_count
+    accuracy_decimals: 0
+    icon: mdi:harddisk
+    update_interval: never
+
+text_sensor:
+  - platform: template
+    name: "Приём данных"
+    id: rx_status
+    icon: mdi:usb
+    update_interval: never
+
+  - platform: template
+    name: "Диск 1"
+    id: disk_1
+    icon: mdi:harddisk
+    update_interval: never
+
+  - platform: template
+    name: "Диск 2"
+    id: disk_2
+    icon: mdi:harddisk
+    update_interval: never
+
+  - platform: template
+    name: "Диск 3"
+    id: disk_3
+    icon: mdi:harddisk
+    update_interval: never
+
+  - platform: template
+    name: "Диск 4"
+    id: disk_4
+    icon: mdi:harddisk
+    update_interval: never
+
+  - platform: template
+    name: "Диск 5"
+    id: disk_5
+    icon: mdi:harddisk
+    update_interval: never
+
+  - platform: template
+    name: "Диск 6"
+    id: disk_6
+    icon: mdi:harddisk
+    update_interval: never
+
+  - platform: template
+    name: "Диск 7"
+    id: disk_7
+    icon: mdi:harddisk
+    update_interval: never
+
+  - platform: template
+    name: "Диск 8"
+    id: disk_8
+    icon: mdi:harddisk
+    update_interval: never
+
+binary_sensor:
+  - platform: template
+    name: "Корректный приём JSON"
+    id: rx_ok
+    device_class: connectivity
+    lambda: |-
+      return false;
+    update_interval: never
+
+interval:
+  # Приём USB
+  - interval: 50ms
+    then:
+      - lambda: |-
+          if (!id(usb_ready)) {
+            return;
+          }
+
+          uint8_t data[64];
+
+          while (true) {
+            int len = usb_serial_jtag_read_bytes(
+              data,
+              sizeof(data),
+              0
+            );
+
+            if (len <= 0) {
+              break;
+            }
+
+            for (int i = 0; i < len; i++) {
+              char c = (char)data[i];
+
+              if (c == '\n') {
+                if (id(rx_discard)) {
+                  id(rx_discard) = false;
+                  id(rx_line).clear();
+
+                  id(rx_ok).publish_state(false);
+                  id(rx_status).publish_state("ОШИБКА: слишком длинная строка");
+                  continue;
+                }
+
+                std::string json = id(rx_line);
+                id(rx_line).clear();
+
+                if (!json.empty() && json.back() == '\r') {
+                  json.pop_back();
+                }
+
+                if (json.empty()) {
+                  continue;
+                }
+
+                // Полноценная проверка JSON
+                JsonDocument doc;
+                DeserializationError error = deserializeJson(doc, json);
+
+                if (error) {
+                  id(rx_ok).publish_state(false);
+                  id(rx_status).publish_state("ОШИБКА: некорректный JSON");
+                  ESP_LOGW("usb", "JSON error: %s", error.c_str());
+                  continue;
+                }
+
+                // Проверяем наличие массива disks
+                if (!doc["disks"].is<JsonArray>()) {
+                  id(rx_ok).publish_state(false);
+                  id(rx_status).publish_state("ОШИБКА: нет массива disks");
+                  ESP_LOGW("usb", "Missing disks array");
+                  continue;
+                }
+
+                JsonArray disks = doc["disks"].as<JsonArray>();
+
+                int count = 0;
+                int displayed = 0;
+                bool invalid_disk = false;
+
+                // Сначала очищаем предыдущие значения
+                id(disk_1).publish_state("—");
+                id(disk_2).publish_state("—");
+                id(disk_3).publish_state("—");
+                id(disk_4).publish_state("—");
+                id(disk_5).publish_state("—");
+                id(disk_6).publish_state("—");
+                id(disk_7).publish_state("—");
+                id(disk_8).publish_state("—");
+
+                for (JsonObject disk : disks) {
+                  if (!disk["id"].is<const char *>() ||
+                      !disk["temp"].is<float>() &&
+                      !disk["temp"].is<int>()) {
+                    invalid_disk = true;
+                    continue;
+                  }
+
+                  const char *disk_id = disk["id"];
+
+                  if (disk_id == nullptr || strlen(disk_id) == 0) {
+                    invalid_disk = true;
+                    continue;
+                  }
+
+                  float temp = disk["temp"].as<float>();
+
+                  if (!isfinite(temp) || temp < -20 || temp > 150) {
+                    invalid_disk = true;
+                    continue;
+                  }
+
+                  char value[80];
+
+                  snprintf(
+                    value,
+                    sizeof(value),
+                    "%s  —  %.1f °C",
+                    disk_id,
+                    temp
+                  );
+
+                  switch (displayed) {
+                    case 0: id(disk_1).publish_state(value); break;
+                    case 1: id(disk_2).publish_state(value); break;
+                    case 2: id(disk_3).publish_state(value); break;
+                    case 3: id(disk_4).publish_state(value); break;
+                    case 4: id(disk_5).publish_state(value); break;
+                    case 5: id(disk_6).publish_state(value); break;
+                    case 6: id(disk_7).publish_state(value); break;
+                    case 7: id(disk_8).publish_state(value); break;
+                  }
+
+                  displayed++;
+                  count++;
+                }
+
+                id(disk_count).publish_state(count);
+
+                // Принимаем сообщение как корректное,
+                // только если есть хотя бы один диск с температурой.
+                if (count > 0) {
+                  id(has_valid_data) = true;
+                  id(last_valid_ms) = millis();
+
+                  id(rx_ok).publish_state(true);
+
+                  char status[96];
+
+                  snprintf(
+                    status,
+                    sizeof(status),
+                    "OK — разобрано дисков: %d",
+                    count
+                  );
+
+                  id(rx_status).publish_state(status);
+
+                  ESP_LOGI("usb", "Valid JSON: %d disks", count);
+                } else {
+                  id(rx_ok).publish_state(false);
+
+                  id(rx_status).publish_state(
+                    "ОШИБКА: нет корректных температур"
+                  );
+                }
+
+                if (invalid_disk) {
+                  ESP_LOGW("usb", "Some disk entries were invalid");
+                }
+
+              } else if (!id(rx_discard)) {
+                if (id(rx_line).size() < 2048) {
+                  id(rx_line) += c;
+                } else {
+                  id(rx_line).clear();
+                  id(rx_discard) = true;
+                }
+              }
+            }
+          }
+
+  # Контроль актуальности данных
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (!id(has_valid_data)) {
+            return;
+          }
+
+          if (millis() - id(last_valid_ms) > 90000) {
+            id(rx_ok).publish_state(false);
+            id(rx_status).publish_state("НЕТ СВЕЖИХ ДАННЫХ");
+            id(has_valid_data) = false;
+          }
