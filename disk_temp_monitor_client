@@ -156,6 +156,6 @@ interval:
               } else {
                 ESP_LOGW("usb", "JSON disks array contains no valid temperatures");
               }
-
             }
           }
+        }
