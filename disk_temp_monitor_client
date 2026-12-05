@@ -101,58 +101,25 @@ text_sensor:
     update_interval: never
 
   - platform: template
-    name: "Диск 1"
-    id: disk_1
-    icon: mdi:harddisk
-    update_interval: never
-
-  - platform: template
-    name: "Диск 2"
-    id: disk_2
-    icon: mdi:harddisk
-    update_interval: never
-
-  - platform: template
-    name: "Диск 3"
-    id: disk_3
-    icon: mdi:harddisk
-    update_interval: never
-
-  - platform: template
-    name: "Диск 4"
-    id: disk_4
-    icon: mdi:harddisk
-    update_interval: never
-
-  - platform: template
-    name: "Диск 5"
-    id: disk_5
-    icon: mdi:harddisk
-    update_interval: never
-
-  - platform: template
-    name: "Диск 6"
-    id: disk_6
-    icon: mdi:harddisk
-    update_interval: never
-
-  - platform: template
-    name: "Диск 7"
-    id: disk_7
-    icon: mdi:harddisk
-    update_interval: never
-
-  - platform: template
-    name: "Диск 8"
-    id: disk_8
+    name: "Диски"
+    id: disks_list
     icon: mdi:harddisk
     update_interval: never
 
 binary_sensor:
   - platform: template
-    name: "Корректный приём JSON"
+    name: "Приём данных"
     id: rx_ok
-    device_class: connectivity
+    icon: mdi:heart
+
+script:
+  - id: rx_heart_pulse
+    mode: restart
+    then:
+      - delay: 500ms
+      - binary_sensor.template.publish:
+          id: rx_ok
+          state: OFF
 
 interval:
   # Приём USB и проверка JSON
@@ -223,10 +190,7 @@ interval:
 
               JsonArray disks = doc["disks"].as<JsonArray>();
 
-              // Сначала проверяем ВСЕ записи. Текущие показания не меняем,
-              // пока сообщение целиком не прошло проверку.
-              char disk_ids[8][32] = {};
-              float disk_temps[8] = {};
+              // Сначала проверяем весь массив. При ошибке старый список сохраняется.
               int total_disks = 0;
               bool invalid_disk = false;
 
@@ -247,16 +211,11 @@ interval:
                 const char *disk_id = disk["id"];
                 float temp = disk["temp"].as<float>();
 
-                if (disk_id == nullptr || disk_id[0] == '\0' ||
-                    strlen(disk_id) >= sizeof(disk_ids[0]) ||
+                if (disk_id == nullptr || disk_id[0] == '\\0' ||
+                    strlen(disk_id) >= 32 ||
                     !std::isfinite(temp) || temp < -20 || temp > 150) {
                   invalid_disk = true;
                   break;
-                }
-
-                if (total_disks < 8) {
-                  strlcpy(disk_ids[total_disks], disk_id, sizeof(disk_ids[0]));
-                  disk_temps[total_disks] = temp;
                 }
 
                 total_disks++;
@@ -269,46 +228,39 @@ interval:
                 continue;
               }
 
-              // Сообщение полностью корректно. Теперь обновляем отображение.
-              id(disk_1).publish_state("—");
-              id(disk_2).publish_state("—");
-              id(disk_3).publish_state("—");
-              id(disk_4).publish_state("—");
-              id(disk_5).publish_state("—");
-              id(disk_6).publish_state("—");
-              id(disk_7).publish_state("—");
-              id(disk_8).publish_state("—");
+              // Формируем динамический список: число строк не ограничено восемью.
+              std::string disk_rows;
+              int row = 0;
 
-              for (int n = 0; n < total_disks && n < 8; n++) {
-                char value[80];
-                snprintf(value, sizeof(value), "%s  —  %.1f °C",
-                         disk_ids[n], disk_temps[n]);
+              for (JsonVariant entry : disks) {
+                JsonObject disk = entry.as<JsonObject>();
+                const char *disk_id = disk["id"];
+                float temp = disk["temp"].as<float>();
 
-                switch (n) {
-                  case 0: id(disk_1).publish_state(value); break;
-                  case 1: id(disk_2).publish_state(value); break;
-                  case 2: id(disk_3).publish_state(value); break;
-                  case 3: id(disk_4).publish_state(value); break;
-                  case 4: id(disk_5).publish_state(value); break;
-                  case 5: id(disk_6).publish_state(value); break;
-                  case 6: id(disk_7).publish_state(value); break;
-                  case 7: id(disk_8).publish_state(value); break;
+                if (!disk_rows.empty()) {
+                  disk_rows += "\\n";
                 }
+
+                char value[96];
+                snprintf(value, sizeof(value), "%s  —  %.1f °C", disk_id, temp);
+                disk_rows += value;
+                row++;
               }
 
+              if (total_disks == 0) {
+                disk_rows = "Диски не обнаружены";
+              }
+
+              id(disks_list).publish_state(disk_rows);
               id(disk_count).publish_state(total_disks);
               id(has_valid_data) = true;
               id(last_valid_ms) = millis();
               id(rx_ok).publish_state(true);
+              id(rx_heart_pulse).execute();
 
               char status[96];
-              if (total_disks > 8) {
-                snprintf(status, sizeof(status),
-                         "OK — принято дисков: %d, показано первых 8", total_disks);
-              } else {
-                snprintf(status, sizeof(status),
-                         "OK — JSON проверен, дисков: %d", total_disks);
-              }
+              snprintf(status, sizeof(status),
+                       "OK — JSON проверен, дисков: %d", total_disks);
 
               id(rx_status).publish_state(status);
               ESP_LOGI("usb", "Valid JSON received: %d disks", total_disks);
@@ -321,7 +273,6 @@ interval:
       - lambda: |-
           if (id(has_valid_data) &&
               millis() - id(last_valid_ms) > 90000) {
-            id(rx_ok).publish_state(false);
             id(rx_status).publish_state("НЕТ СВЕЖИХ ДАННЫХ — показания устарели");
             id(has_valid_data) = false;
           }
