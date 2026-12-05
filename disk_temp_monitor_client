@@ -153,9 +153,6 @@ binary_sensor:
     name: "Корректный приём JSON"
     id: rx_ok
     device_class: connectivity
-    lambda: |-
-      return false;
-    update_interval: never
 
 interval:
   # Приём USB и проверка JSON
