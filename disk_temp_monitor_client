@@ -63,12 +63,10 @@ logger:
 ota:
   - platform: esphome
 
-# Сохраняем веб-сервер ESPHome, добавляем собственную компактную страницу.
-web_server:
-  port: 8787
-  version: 3
-  js_include: disk_monitor.js
-  log: true
+# ESPHome сама загружает пакет с веб-интерфейсом и disk_monitor.js из GitHub.
+# JS встраивается в прошивку; при работе устройства интернет не нужен.
+packages:
+  disk_monitor_web: github://PANik29/syno_disk_temp_monitor_client/web-ui.yaml@main
 
 text_sensor:
   - platform: template
