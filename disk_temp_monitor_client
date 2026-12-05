@@ -156,47 +156,6 @@ interval:
               } else {
                 ESP_LOGW("usb", "JSON disks array contains no valid temperatures");
               }
-                continue;
-              }
 
-              cJSON *valid_disks = cJSON_CreateArray();
-              int count = 0;
-              cJSON *disk = nullptr;
-
-              cJSON_ArrayForEach(disk, disks) {
-                if (!cJSON_IsObject(disk)) {
-                  continue;
-                }
-
-                cJSON *disk_id = cJSON_GetObjectItemCaseSensitive(disk, "id");
-                cJSON *temp = cJSON_GetObjectItemCaseSensitive(disk, "temp");
-
-                if (!cJSON_IsString(disk_id) || disk_id->valuestring == nullptr ||
-                    !cJSON_IsNumber(temp) || !std::isfinite(temp->valuedouble)) {
-                  continue;
-                }
-
-                cJSON *clean_disk = cJSON_CreateObject();
-                cJSON_AddStringToObject(clean_disk, "id", disk_id->valuestring);
-                cJSON_AddNumberToObject(clean_disk, "temp", temp->valuedouble);
-                cJSON_AddItemToArray(valid_disks, clean_disk);
-                count++;
-              }
-
-              if (count > 0) {
-                char *json_out = cJSON_PrintUnformatted(valid_disks);
-                if (json_out != nullptr) {
-                  id(disk_json).publish_state(json_out);
-                  ESP_LOGI("usb", "Valid JSON received: %d disk(s)", count);
-                  free(json_out);
-                } else {
-                  ESP_LOGE("usb", "Could not serialize disk data");
-                }
-              } else {
-                ESP_LOGW("usb", "JSON disks array contains no valid temperatures");
-              }
-
-              cJSON_Delete(valid_disks);
-              cJSON_Delete(root);
             }
           }
