@@ -249,7 +249,7 @@ interval:
 
                 if (disk_id == nullptr || disk_id[0] == '\0' ||
                     strlen(disk_id) >= sizeof(disk_ids[0]) ||
-                    !isfinite(temp) || temp < -20 || temp > 150) {
+                    !std::isfinite(temp) || temp < -20 || temp > 150) {
                   invalid_disk = true;
                   break;
                 }
