@@ -238,7 +238,7 @@ interval:
                 float temp = disk["temp"].as<float>();
 
                 if (!disk_rows.empty()) {
-                  disk_rows += "\\n";
+                  disk_rows += "\n";
                 }
 
                 char value[96];
