@@ -5,6 +5,7 @@ esphome:
   includes:
     - <driver/usb_serial_jtag.h>
     - <cJSON.h>
+    - <cmath>
 
   on_boot:
     priority: -100
