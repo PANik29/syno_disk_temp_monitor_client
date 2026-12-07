@@ -1,8 +1,23 @@
 # Web UI package for Synology Disk Monitor.
-# Keep ESPHome's built-in frontend enabled so fan controls and sensors are visible.
-# The custom script adds the disk temperature panel to the standard interface.
+# ESPHome v3 frontend stays enabled; disk_monitor.js is an additive module.
 web_server:
   port: 8787
   version: 3
   log: false
   js_include: disk_monitor.js
+  sorting_groups:
+    - id: sorting_group_general
+      name: "Общие настройки"
+      sorting_weight: 1
+    - id: sorting_group_fan1
+      name: "Вентилятор 1"
+      sorting_weight: 10
+    - id: sorting_group_fan2
+      name: "Вентилятор 2"
+      sorting_weight: 20
+    - id: sorting_group_fan3
+      name: "Вентилятор 3"
+      sorting_weight: 30
+    - id: sorting_group_fan4
+      name: "Вентилятор 4"
+      sorting_weight: 40
