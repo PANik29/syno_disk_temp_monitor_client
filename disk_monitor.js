@@ -6,7 +6,7 @@ const API=location.protocol+'//'+location.hostname+':8788/api';
 let config=null,state=null,settingsDirty=false,diskSignature="";
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,options={}){const r=await fetch(API+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});if(!r.ok)throw new Error(await r.text()||r.statusText);return r.json();}
+async function api(path,options={}){const headers={...(options.headers||{})};if(options.method==='POST')headers['Content-Type']='application/json';const r=await fetch(API+path,{...options,headers});if(!r.ok)throw new Error(await r.text()||r.statusText);return r.json();}
 function drawMonitor(){
  if(!state)return;
  const c=$('#connection');c.textContent=state.usb_online?'USB: подключено':'USB: нет данных';c.className='status '+(state.usb_online?'ok':'bad');
