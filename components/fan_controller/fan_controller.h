@@ -17,6 +17,7 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 
+namespace esphome {
 namespace fan_controller {
 
 class FanController : public esphome::Component {
@@ -458,3 +459,4 @@ class FanController : public esphome::Component {
 };
 
 }  // namespace fan_controller
+}  // namespace esphome
