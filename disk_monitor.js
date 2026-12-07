@@ -1,9 +1,9 @@
 const style=document.createElement("style");
 style.textContent=":root{color-scheme:dark;font-family:Arial,sans-serif;background:#000;color:#eee}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:#eee}body{padding:18px 14px}#fan-app{max-width:760px;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}.topline h1{font-size:19px;font-weight:600;margin:0}.connection{font-size:12px;color:#999;white-space:nowrap}.connection.online{color:#27c878}.connection.offline{color:#e0a34d}.fan-card{border:1px solid #292929;border-radius:12px;padding:16px 14px;margin:0 0 16px;background:#050505}.fan-title{font-size:15px;font-weight:600;margin:0 0 16px}.fan-name{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid #444;outline:none;width:min(260px,65%);padding:2px 0}.metrics{display:block;margin-bottom:16px}.metric-label{display:block;color:#aaa;font-size:12px;margin-bottom:6px}.metric-value{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.metric-line{display:flex;justify-content:space-between;align-items:center;padding:5px 0}.metric-line .metric-label{margin:0}.section{border-top:1px solid #242424;padding-top:16px;margin-top:14px}.section-title{font-size:13px;font-weight:600;margin:0 0 8px}.section-help{font-size:11px;color:#888;margin:0 0 10px}.sources{display:grid;gap:7px}.source{display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;min-height:20px}.source input{width:15px;height:15px;margin:0;accent-color:#eee}.source-temp{margin-left:auto;color:#aaa;font-variant-numeric:tabular-nums}.average{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;font-weight:600}.average-value{font-size:15px;color:#20c878;font-variant-numeric:tabular-nums}.average-value.invalid{color:#999}.curve-section{margin-top:16px}.curve-chart{display:block;width:100%;height:auto;overflow:visible;margin:6px 0 8px}.curve-chart text{font-family:Arial,sans-serif;fill:#777;font-size:10px}.curve-chart .axis{stroke:#333;stroke-width:1}.curve-chart .curve{fill:none;stroke:#3978c6;stroke-width:2}.curve-chart .point{fill:#3978c6;stroke:#6e9bd7;stroke-width:1}.curve-editor{width:100%;border-collapse:collapse;margin-top:8px}.curve-editor th,.curve-editor td{border-bottom:1px solid #222;padding:7px 4px;font-size:12px;text-align:left}.curve-editor th{color:#999;font-weight:500}.curve-editor input{width:78px;max-width:100%;background:#101010;color:#eee;border:1px solid #393939;border-radius:5px;padding:6px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}button{background:#171717;color:#eee;border:1px solid #444;border-radius:6px;padding:7px 10px;font-size:12px;cursor:pointer}button:disabled{opacity:.35;cursor:default}.save-row{display:flex;align-items:center;gap:12px;margin:8px 0 18px}.save{background:#1d382b;border-color:#276442}.save-status{font-size:12px;color:#999}.empty{font-size:13px;color:#888;padding:12px 0}.fan-enabled{display:flex;align-items:center;gap:7px;color:#aaa;font-size:12px;margin-top:12px}.fan-enabled input{accent-color:#eee}@media(max-width:520px){body{padding:12px 9px}.fan-card{padding:14px 11px}.curve-editor input{width:68px}}.curve-chart{display:block;width:100%;height:auto;overflow:visible;margin:12px 0 4px;touch-action:none;cursor:crosshair}.curve-chart .grid-line{stroke:#252525;stroke-width:1;stroke-dasharray:3 4}.curve-chart .axis-line{stroke:#777;stroke-width:1}.curve-chart .axis-label{fill:#858585;font-size:11px}.curve-line{fill:none;stroke:#3984e8;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}.curve-point{fill:#101010;stroke:#6ca4f5;stroke-width:2.5;cursor:grab}.curve-point.selected{fill:#3984e8;stroke:#c6ddff;stroke-width:3}.curve-point:active{cursor:grabbing}.curve-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 12px}.curve-hint{font-size:11px;color:#888;flex:1 1 220px}.curve-actions{display:flex;gap:7px}.point-editor{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #222;padding-top:12px}.point-editor-title{font-size:12px;color:#aaa;margin-right:auto}.point-editor label{display:flex;align-items:center;gap:6px;color:#aaa;font-size:11px}.point-editor input{width:76px;background:#101010;color:#eee;border:1px solid #393939;border-radius:5px;padding:7px;font-size:13px}.point-editor.empty-selection{opacity:.45}.curve-editor{display:none}";
 document.head.appendChild(style);
-document.body.innerHTML='<main id="fan-app"><header class="topline"><h1>Управление вентиляторами</h1><span id="connection" class="connection">Подключение…</span></header><div id="fans"><div class="empty">Загрузка настроек…</div></div><div class="save-row"><button id="save-all" class="save">Сохранить настройки</button><span id="save-status" class="save-status"></span></div></main>';
+document.body.innerHTML='<main id="fan-app"><header class="topline"><h1>Управление вентиляторами</h1><span id="connection" class="connection">Подключение…</span></header><div id="fans"><div class="empty">Загрузка настроек…</div></div><div class="save-row"><span id="save-status" class="save-status">Автосохранение включено</span></div></main>';
 const API=location.protocol+'//'+location.hostname+':8788/api';
-let config=null,state=null,settingsDirty=false,diskSignature="";
+let config=null,state=null,settingsDirty=false,diskSignature="",saveTimer=null,saveRevision=0,saveInProgress=false;
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -60,11 +60,19 @@ function renderFanCards(){
  }).join('');
  bindFanEvents();updateLiveValues();
 }
+function markSettingsChanged(delay=600){
+ settingsDirty=true;
+ saveRevision++;
+ const status=$('#save-status');
+ if(status)status.textContent='Есть несохранённые изменения…';
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(saveConfig,delay);
+}
 function bindFanEvents(){
  $('#fans').querySelectorAll('[data-fan]').forEach(card=>{
   const index=Number(card.dataset.fan),fan=config.fans[index];
-  card.querySelectorAll('[data-field]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;fan[el.dataset.field]=el.type==='checkbox'?el.checked:el.value;}));
-  card.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;const id=el.dataset.source,src=fan.sources||[];fan.sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);updateLiveValues();}));
+  card.querySelectorAll('[data-field]').forEach(el=>el.addEventListener('change',()=>{markSettingsChanged();fan[el.dataset.field]=el.type==='checkbox'?el.checked:el.value;}));
+  card.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{markSettingsChanged();const id=el.dataset.source,src=fan.sources||[];fan.sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);updateLiveValues();}));
   const svg=card.querySelector('[data-curve-chart]');
   const editor=card.querySelector('[data-point-editor]');
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -92,7 +100,7 @@ function bindFanEvents(){
     const low=i===0?20:Number(pts[i-1].temp)+0.5,high=i===pts.length-1?100:Number(pts[i+1].temp)-0.5;
     pts[i].temp=Number(clamp(value,low,high).toFixed(1));
    }else pts[i].pwm=Math.round(clamp(value,0,100));
-   settingsDirty=true;redraw();
+   markSettingsChanged();redraw();
   };
   editor.querySelector('[data-selected-temp]').addEventListener('change',e=>setPoint('temp',Number(e.target.value)));
   editor.querySelector('[data-selected-pwm]').addEventListener('change',e=>setPoint('pwm',Number(e.target.value)));
@@ -103,9 +111,9 @@ function bindFanEvents(){
    const a=pts[Math.max(0,best-1)],b=pts[Math.min(pts.length-1,best)];
    if(bestGap>1){pts.push({temp:Number(((Number(a.temp)+Number(b.temp))/2).toFixed(1)),pwm:Math.round((Number(a.pwm)+Number(b.pwm))/2)});pts.sort((a,b)=>a.temp-b.temp);selectedPoints[index]=pts.findIndex(p=>p.temp===Number(((Number(a.temp)+Number(b.temp))/2).toFixed(1)));}
    else{const last=pts[pts.length-1];if(Number(last.temp)>=99.5)return;pts.push({temp:Math.min(100,Number(last.temp)+5),pwm:Math.min(100,Number(last.pwm)+5)});selectedPoints[index]=pts.length-1;}
-   settingsDirty=true;renderFanCards();
+   markSettingsChanged();renderFanCards();
   });
-  card.querySelector('[data-remove-point]').addEventListener('click',()=>{const i=selectedPoints[index];if(i===undefined||fan.curve.length<=2)return;fan.curve.splice(i,1);selectedPoints[index]=Math.min(i,fan.curve.length-1);settingsDirty=true;renderFanCards();});
+  card.querySelector('[data-remove-point]').addEventListener('click',()=>{const i=selectedPoints[index];if(i===undefined||fan.curve.length<=2)return;fan.curve.splice(i,1);selectedPoints[index]=Math.min(i,fan.curve.length-1);markSettingsChanged();renderFanCards();});
   if(svg){
    let dragIndex=null;
    const coords=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y};};
@@ -116,7 +124,7 @@ function bindFanEvents(){
     let temp=minT+(q.x-left)/(right-left)*(maxT-minT),pwm=(bottom-q.y)/(bottom-top)*100;
     const i=dragIndex,low=i===0?20:Number(pts[i-1].temp)+0.5,high=i===pts.length-1?100:Number(pts[i+1].temp)-0.5;
     pts[i].temp=Number(clamp(temp,low,high).toFixed(1));pts[i].pwm=Math.round(clamp(pwm,0,100));
-    settingsDirty=true;redraw();
+    markSettingsChanged();redraw();
    };
    svg.addEventListener('pointerdown',e=>{
     const point=e.target.closest('[data-curve-point]');
@@ -126,7 +134,7 @@ function bindFanEvents(){
      const minT=20,maxT=100;
      const temp=clamp(minT+(q.x-left)/(right-left)*(maxT-minT),20,100),pwm=clamp((bottom-q.y)/(bottom-top)*100,0,100);
      const nearest=pts.reduce((best,p,i)=>Math.abs(Number(p.temp)-temp)<Math.abs(Number(pts[best].temp)-temp)?i:best,0);
-     if(pts.length<12&&Math.abs(Number(pts[nearest].temp)-temp)>1){pts.push({temp:Number(temp.toFixed(1)),pwm:Math.round(pwm)});pts.sort((a,b)=>a.temp-b.temp);selectedPoints[index]=pts.findIndex(p=>p.temp===Number(temp.toFixed(1)));settingsDirty=true;renderFanCards();}
+     if(pts.length<12&&Math.abs(Number(pts[nearest].temp)-temp)>1){pts.push({temp:Number(temp.toFixed(1)),pwm:Math.round(pwm)});pts.sort((a,b)=>a.temp-b.temp);selectedPoints[index]=pts.findIndex(p=>p.temp===Number(temp.toFixed(1)));markSettingsChanged();renderFanCards();}
     }
    });
    svg.addEventListener('pointermove',applyDrag);
@@ -148,17 +156,36 @@ function updateLiveValues(){
  });
 }
 async function saveConfig(){
- const status=$('#save-status');status.textContent='Сохранение…';
+ clearTimeout(saveTimer);
+ if(saveInProgress){saveTimer=setTimeout(saveConfig,150);return;}
+ const status=$('#save-status');
+ const revision=saveRevision;
+ status.textContent='Сохранение…';
+ saveInProgress=true;
  try{
   for(const fan of config.fans){
    if(!Array.isArray(fan.curve)||fan.curve.length<2||fan.curve.length>12)throw new Error('Для каждого вентилятора нужно 2–12 точек');
    fan.curve.sort((a,b)=>Number(a.temp)-Number(b.temp));
    for(let i=0;i<fan.curve.length;i++){const p=fan.curve[i];if(!Number.isFinite(Number(p.temp))||Number(p.temp)<20||Number(p.temp)>100||!Number.isFinite(Number(p.pwm))||Number(p.pwm)<0||Number(p.pwm)>100)throw new Error('Температура должна быть 20–100 °C, PWM — 0–100 %');if(i&&Number(p.temp)<=Number(fan.curve[i-1].temp))throw new Error('Температуры точек должны возрастать');}
   }
-  await api('/config',{method:'POST',body:JSON.stringify(config)});settingsDirty=false;status.textContent='Сохранено';renderFanCards();
- }catch(error){status.textContent='Ошибка: '+error.message;}
+  await api('/config',{method:'POST',body:JSON.stringify(config)});
+  if(revision===saveRevision){
+   settingsDirty=false;
+   status.textContent='Сохранено';
+  }else{
+   settingsDirty=true;
+   status.textContent='Сохранение новых изменений…';
+  }
+ }catch(error){
+  status.textContent='Ошибка сохранения: '+error.message;
+ }finally{
+  saveInProgress=false;
+  if(revision!==saveRevision){
+   clearTimeout(saveTimer);
+   saveTimer=setTimeout(saveConfig,150);
+  }
+ }
 }
-$('#save-all').addEventListener('click',saveConfig);
 async function refresh(){
  try{
   state=await api('/state');
@@ -175,7 +202,7 @@ async function refresh(){
       sourceBox.dataset.signature=ids;
       const selected=config.fans[index].sources||[];
       sourceBox.innerHTML=sourceOptionsFor(config.fans[index]);
-      sourceBox.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{const id=el.dataset.source,src=config.fans[index].sources||[];config.fans[index].sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);settingsDirty=true;updateLiveValues();}));
+      sourceBox.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{const id=el.dataset.source,src=config.fans[index].sources||[];config.fans[index].sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);markSettingsChanged();updateLiveValues();}));
      }else if(sourceBox){sourceBox.querySelectorAll('.source').forEach(label=>{const id=$('[data-source]',label)?.dataset.source,disk=state.disks?.find(d=>d.id===id),temp=$('.source-temp',label);if(temp&&disk)temp.textContent=Number(disk.temp).toFixed(1)+' °C';});}
     });
    }
