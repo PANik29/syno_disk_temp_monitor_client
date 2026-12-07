@@ -91,7 +91,7 @@ packages:
     refresh: 1min
   fan_control:
     url: https://github.com/PANik29/syno_disk_temp_monitor_client
-    files: fan-control.yaml
+    files: [fan-control.yaml]
     ref: feature/fan-control
     refresh: 1min
 
