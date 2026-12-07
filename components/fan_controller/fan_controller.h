@@ -16,6 +16,8 @@
 #include "esp_log.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 
 namespace esphome {
 namespace fan_controller {
@@ -45,6 +47,7 @@ class FanController : public esphome::Component {
   void loop() override { tick(); }
 
   void begin() {
+    mutex_ = xSemaphoreCreateMutex();
     loadConfig_();
     initPwm_();
     initTach_();
@@ -55,10 +58,11 @@ class FanController : public esphome::Component {
   }
 
   void updateTemperatures(const std::string &json) {
+    if (!mutex_ || xSemaphoreTake(mutex_, pdMS_TO_TICKS(100)) != pdTRUE) return;
     JsonDocument incoming;
-    if (deserializeJson(incoming, json)) return;
+    if (deserializeJson(incoming, json)) { xSemaphoreGive(mutex_); return; }
     JsonArray source = incoming.as<JsonArray>();
-    if (source.isNull()) return;
+    if (source.isNull()) { xSemaphoreGive(mutex_); return; }
 
     JsonArray target = disks_.to<JsonArray>();
     for (JsonObjectConst item : source) {
@@ -70,9 +74,11 @@ class FanController : public esphome::Component {
       disk["temp"] = temp;
     }
     last_usb_ms_ = millis();
+    xSemaphoreGive(mutex_);
   }
 
   void tick() {
+    if (!mutex_ || xSemaphoreTake(mutex_, 0) != pdTRUE) return;
     const uint32_t now = millis();
     if (now - last_rpm_ms_ >= RPM_INTERVAL_MS) {
       const uint32_t elapsed = now - last_rpm_ms_;
@@ -87,13 +93,15 @@ class FanController : public esphome::Component {
       last_rpm_ms_ = now;
     }
 
-    if (now - last_control_ms_ < 500) return;
+    if (now - last_control_ms_ < 500) { xSemaphoreGive(mutex_); return; }
     last_control_ms_ = now;
 
     for (int i = 0; i < FAN_COUNT; ++i) {
       JsonObjectConst fan = fanConfig_(i);
       if (!(fan["enabled"] | (i < 2))) {
         setPwm_(i, 0);
+        current_temp_[i] = NAN;
+        failsafe_[i] = false;
         current_temp_[i] = NAN;
         failsafe_[i] = false;
         continue;
@@ -150,6 +158,7 @@ class FanController : public esphome::Component {
       current_temp_[i] = temperature;
       failsafe_[i] = safe;
     }
+    xSemaphoreGive(mutex_);
   }
 
  private:
@@ -166,6 +175,7 @@ class FanController : public esphome::Component {
   uint32_t last_pulse_count_[FAN_COUNT]{};
   static volatile uint32_t pulse_count_[FAN_COUNT];
   httpd_handle_t http_ = nullptr;
+  SemaphoreHandle_t mutex_ = nullptr;
 
   JsonObjectConst fanConfig_(int index) const {
     JsonArrayConst fans = config_["fans"].as<JsonArrayConst>();
@@ -348,6 +358,10 @@ class FanController : public esphome::Component {
   static esp_err_t stateHandler_(httpd_req_t *req) {
     cors_(req);
     FanController *self = static_cast<FanController *>(req->user_ctx);
+    if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(100)) != pdTRUE) {
+      httpd_resp_send_err(req, HTTPD_503_SERVICE_UNAVAILABLE, "Controller busy");
+      return ESP_FAIL;
+    }
     JsonDocument state;
     JsonObject root = state.to<JsonObject>();
     const uint32_t timeout_ms = (uint32_t)(self->config_["usb_timeout_s"] | 15) * 1000UL;
@@ -371,6 +385,7 @@ class FanController : public esphome::Component {
     }
     std::string output;
     serializeJson(state, output);
+    xSemaphoreGive(self->mutex_);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_send(req, output.c_str(), output.size());
     return ESP_OK;
@@ -379,8 +394,13 @@ class FanController : public esphome::Component {
   static esp_err_t configGetHandler_(httpd_req_t *req) {
     cors_(req);
     FanController *self = static_cast<FanController *>(req->user_ctx);
+    if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(100)) != pdTRUE) {
+      httpd_resp_send_err(req, HTTPD_503_SERVICE_UNAVAILABLE, "Controller busy");
+      return ESP_FAIL;
+    }
     std::string output;
     serializeJson(self->config_, output);
+    xSemaphoreGive(self->mutex_);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_send(req, output.c_str(), output.size());
     return ESP_OK;
@@ -440,10 +460,15 @@ class FanController : public esphome::Component {
         }
       }
     }
+    if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(500)) != pdTRUE) {
+      httpd_resp_send_err(req, HTTPD_503_SERVICE_UNAVAILABLE, "Controller busy");
+      return ESP_FAIL;
+    }
     self->config_.clear();
     self->config_.set(candidate.as<JsonVariantConst>());
     self->normalizeConfig_();
     self->saveConfig_();
+    xSemaphoreGive(self->mutex_);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_sendstr(req, "{\"saved\":true}");
     return ESP_OK;
