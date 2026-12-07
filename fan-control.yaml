@@ -86,6 +86,8 @@ output:
 sensor:
   - platform: pulse_counter
     id: fan1_tach_raw
+    web_server:
+      sorting_group_id: sorting_group_fan1
     pin:
       number: ${fan1_tach_pin}
       mode:
@@ -97,6 +99,8 @@ sensor:
   - platform: template
     name: "Fan 1 RPM"
     id: fan1_rpm
+    web_server:
+      sorting_group_id: sorting_group_fan1
     unit_of_measurement: "RPM"
     accuracy_decimals: 0
     update_interval: 1s
@@ -106,6 +110,8 @@ sensor:
       return id(fan1_tach_raw).state / ppr;
   - platform: pulse_counter
     id: fan2_tach_raw
+    web_server:
+      sorting_group_id: sorting_group_fan2
     pin:
       number: ${fan2_tach_pin}
       mode:
@@ -117,6 +123,8 @@ sensor:
   - platform: template
     name: "Fan 2 RPM"
     id: fan2_rpm
+    web_server:
+      sorting_group_id: sorting_group_fan2
     unit_of_measurement: "RPM"
     accuracy_decimals: 0
     update_interval: 1s
@@ -126,6 +134,8 @@ sensor:
       return id(fan2_tach_raw).state / ppr;
   - platform: pulse_counter
     id: fan3_tach_raw
+    web_server:
+      sorting_group_id: sorting_group_fan3
     pin:
       number: ${fan3_tach_pin}
       mode:
@@ -137,6 +147,8 @@ sensor:
   - platform: template
     name: "Fan 3 RPM"
     id: fan3_rpm
+    web_server:
+      sorting_group_id: sorting_group_fan3
     unit_of_measurement: "RPM"
     accuracy_decimals: 0
     update_interval: 1s
@@ -146,6 +158,8 @@ sensor:
       return id(fan3_tach_raw).state / ppr;
   - platform: pulse_counter
     id: fan4_tach_raw
+    web_server:
+      sorting_group_id: sorting_group_fan4
     pin:
       number: ${fan4_tach_pin}
       mode:
@@ -157,6 +171,8 @@ sensor:
   - platform: template
     name: "Fan 4 RPM"
     id: fan4_rpm
+    web_server:
+      sorting_group_id: sorting_group_fan4
     unit_of_measurement: "RPM"
     accuracy_decimals: 0
     update_interval: 1s
@@ -169,6 +185,10 @@ number:
   - platform: template
     name: "Temperature data timeout"
     id: fan_temp_timeout
+    web_server:
+      sorting_group_id: sorting_group_general
+    web_server:
+      sorting_group_id: sorting_group_general
     unit_of_measurement: "s"
     min_value: 5
     max_value: 300
@@ -179,6 +199,10 @@ number:
   - platform: template
     name: "Fan 1 Curve temperature low"
     id: fan1_min_temp
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     unit_of_measurement: "°C"
     min_value: 0
     max_value: 90
@@ -189,6 +213,10 @@ number:
   - platform: template
     name: "Fan 1 Curve temperature high"
     id: fan1_max_temp
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     unit_of_measurement: "°C"
     min_value: 1
     max_value: 100
@@ -199,6 +227,10 @@ number:
   - platform: template
     name: "Fan 1 Curve PWM low"
     id: fan1_min_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -209,6 +241,10 @@ number:
   - platform: template
     name: "Fan 1 Curve PWM high"
     id: fan1_max_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -219,6 +255,10 @@ number:
   - platform: template
     name: "Fan 1 No temperature failsafe PWM"
     id: fan1_failsafe
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -229,6 +269,10 @@ number:
   - platform: template
     name: "Fan 1 Start boost PWM"
     id: fan1_kick_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -239,6 +283,10 @@ number:
   - platform: template
     name: "Fan 1 Start boost duration"
     id: fan1_kick_s
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     unit_of_measurement: "s"
     min_value: 0
     max_value: 10
@@ -249,6 +297,10 @@ number:
   - platform: template
     name: "Fan 1 Tach pulses per revolution"
     id: fan1_ppr
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     unit_of_measurement: "pulses/rev"
     min_value: 1
     max_value: 8
@@ -259,6 +311,10 @@ number:
   - platform: template
     name: "Fan 2 Curve temperature low"
     id: fan2_min_temp
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     unit_of_measurement: "°C"
     min_value: 0
     max_value: 90
@@ -269,6 +325,10 @@ number:
   - platform: template
     name: "Fan 2 Curve temperature high"
     id: fan2_max_temp
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     unit_of_measurement: "°C"
     min_value: 1
     max_value: 100
@@ -279,6 +339,10 @@ number:
   - platform: template
     name: "Fan 2 Curve PWM low"
     id: fan2_min_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -289,6 +353,10 @@ number:
   - platform: template
     name: "Fan 2 Curve PWM high"
     id: fan2_max_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -299,6 +367,10 @@ number:
   - platform: template
     name: "Fan 2 No temperature failsafe PWM"
     id: fan2_failsafe
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -309,6 +381,10 @@ number:
   - platform: template
     name: "Fan 2 Start boost PWM"
     id: fan2_kick_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -319,6 +395,10 @@ number:
   - platform: template
     name: "Fan 2 Start boost duration"
     id: fan2_kick_s
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     unit_of_measurement: "s"
     min_value: 0
     max_value: 10
@@ -329,6 +409,10 @@ number:
   - platform: template
     name: "Fan 2 Tach pulses per revolution"
     id: fan2_ppr
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     unit_of_measurement: "pulses/rev"
     min_value: 1
     max_value: 8
@@ -339,6 +423,10 @@ number:
   - platform: template
     name: "Fan 3 Curve temperature low"
     id: fan3_min_temp
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     unit_of_measurement: "°C"
     min_value: 0
     max_value: 90
@@ -349,6 +437,10 @@ number:
   - platform: template
     name: "Fan 3 Curve temperature high"
     id: fan3_max_temp
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     unit_of_measurement: "°C"
     min_value: 1
     max_value: 100
@@ -359,6 +451,10 @@ number:
   - platform: template
     name: "Fan 3 Curve PWM low"
     id: fan3_min_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -369,6 +465,10 @@ number:
   - platform: template
     name: "Fan 3 Curve PWM high"
     id: fan3_max_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -379,6 +479,10 @@ number:
   - platform: template
     name: "Fan 3 No temperature failsafe PWM"
     id: fan3_failsafe
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -389,6 +493,10 @@ number:
   - platform: template
     name: "Fan 3 Start boost PWM"
     id: fan3_kick_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -399,6 +507,10 @@ number:
   - platform: template
     name: "Fan 3 Start boost duration"
     id: fan3_kick_s
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     unit_of_measurement: "s"
     min_value: 0
     max_value: 10
@@ -409,6 +521,10 @@ number:
   - platform: template
     name: "Fan 3 Tach pulses per revolution"
     id: fan3_ppr
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     unit_of_measurement: "pulses/rev"
     min_value: 1
     max_value: 8
@@ -419,6 +535,10 @@ number:
   - platform: template
     name: "Fan 4 Curve temperature low"
     id: fan4_min_temp
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     unit_of_measurement: "°C"
     min_value: 0
     max_value: 90
@@ -429,6 +549,10 @@ number:
   - platform: template
     name: "Fan 4 Curve temperature high"
     id: fan4_max_temp
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     unit_of_measurement: "°C"
     min_value: 1
     max_value: 100
@@ -439,6 +563,10 @@ number:
   - platform: template
     name: "Fan 4 Curve PWM low"
     id: fan4_min_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -449,6 +577,10 @@ number:
   - platform: template
     name: "Fan 4 Curve PWM high"
     id: fan4_max_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -459,6 +591,10 @@ number:
   - platform: template
     name: "Fan 4 No temperature failsafe PWM"
     id: fan4_failsafe
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -469,6 +605,10 @@ number:
   - platform: template
     name: "Fan 4 Start boost PWM"
     id: fan4_kick_pwm
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     unit_of_measurement: "%"
     min_value: 0
     max_value: 100
@@ -479,6 +619,10 @@ number:
   - platform: template
     name: "Fan 4 Start boost duration"
     id: fan4_kick_s
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     unit_of_measurement: "s"
     min_value: 0
     max_value: 10
@@ -489,6 +633,10 @@ number:
   - platform: template
     name: "Fan 4 Tach pulses per revolution"
     id: fan4_ppr
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     unit_of_measurement: "pulses/rev"
     min_value: 1
     max_value: 8
@@ -501,6 +649,12 @@ select:
   - platform: template
     name: "Fan 1 no-temperature policy"
     id: fan1_failsafe_mode
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     optimistic: true
     restore_value: true
     initial_option: "Fixed PWM"
@@ -512,6 +666,12 @@ select:
   - platform: template
     name: "Fan 2 no-temperature policy"
     id: fan2_failsafe_mode
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     optimistic: true
     restore_value: true
     initial_option: "Fixed PWM"
@@ -523,6 +683,12 @@ select:
   - platform: template
     name: "Fan 3 no-temperature policy"
     id: fan3_failsafe_mode
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     optimistic: true
     restore_value: true
     initial_option: "Fixed PWM"
@@ -534,6 +700,12 @@ select:
   - platform: template
     name: "Fan 4 no-temperature policy"
     id: fan4_failsafe_mode
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     optimistic: true
     restore_value: true
     initial_option: "Fixed PWM"
@@ -547,6 +719,14 @@ switch:
   - platform: template
     name: "Fan 1 enabled"
     id: fan1_enabled
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
+    web_server:
+      sorting_group_id: sorting_group_fan1
     restore_mode: RESTORE_DEFAULT_OFF
     optimistic: true
     turn_on_action:
@@ -560,6 +740,14 @@ switch:
   - platform: template
     name: "Fan 2 enabled"
     id: fan2_enabled
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
+    web_server:
+      sorting_group_id: sorting_group_fan2
     restore_mode: RESTORE_DEFAULT_OFF
     optimistic: true
     turn_on_action:
@@ -573,6 +761,14 @@ switch:
   - platform: template
     name: "Fan 3 enabled"
     id: fan3_enabled
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
+    web_server:
+      sorting_group_id: sorting_group_fan3
     restore_mode: RESTORE_DEFAULT_OFF
     optimistic: true
     turn_on_action:
@@ -586,6 +782,14 @@ switch:
   - platform: template
     name: "Fan 4 enabled"
     id: fan4_enabled
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
+    web_server:
+      sorting_group_id: sorting_group_fan4
     restore_mode: RESTORE_DEFAULT_OFF
     optimistic: true
     turn_on_action:
