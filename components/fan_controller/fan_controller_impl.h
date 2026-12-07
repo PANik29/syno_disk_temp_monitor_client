@@ -336,10 +336,7 @@ class FanController : public esphome::Component {
     for (int i = 0; i < FAN_COUNT; ++i) gpio_isr_handler_add((gpio_num_t)TACH_PINS[i], tachIsr_, (void *)(intptr_t)i);
   }
 
-  static void IRAM_ATTR tachIsr_(void *arg) {
-    const int index = (int)(intptr_t)arg;
-    if (index >= 0 && index < FAN_COUNT) ++pulse_count_[index];
-  }
+  static void IRAM_ATTR tachIsr_(void *arg);
 
   void setPwm_(int index, int percent) {
     percent = std::max(0, std::min(100, percent));
