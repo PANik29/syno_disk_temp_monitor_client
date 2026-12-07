@@ -503,6 +503,52 @@ number:
     restore_value: true
     optimistic: true
 
+select:
+  - platform: template
+    name: "Fan 1 no-temperature policy"
+    id: fan1_failsafe_mode
+    optimistic: true
+    restore_value: true
+    initial_option: "Fixed PWM"
+    options:
+      - "Fixed PWM"
+      - "100%"
+      - "Minimum PWM"
+      - "Keep last"
+  - platform: template
+    name: "Fan 2 no-temperature policy"
+    id: fan2_failsafe_mode
+    optimistic: true
+    restore_value: true
+    initial_option: "Fixed PWM"
+    options:
+      - "Fixed PWM"
+      - "100%"
+      - "Minimum PWM"
+      - "Keep last"
+  - platform: template
+    name: "Fan 3 no-temperature policy"
+    id: fan3_failsafe_mode
+    optimistic: true
+    restore_value: true
+    initial_option: "Fixed PWM"
+    options:
+      - "Fixed PWM"
+      - "100%"
+      - "Minimum PWM"
+      - "Keep last"
+  - platform: template
+    name: "Fan 4 no-temperature policy"
+    id: fan4_failsafe_mode
+    optimistic: true
+    restore_value: true
+    initial_option: "Fixed PWM"
+    options:
+      - "Fixed PWM"
+      - "100%"
+      - "Minimum PWM"
+      - "Keep last"
+
 switch:
   - platform: template
     name: "Fan 1 enabled"
@@ -568,6 +614,12 @@ interval:
           const float temp = id(avg_disk_temp);
           if (id(fan1_enabled).state) {
             float target = id(fan1_failsafe).state;
+            if (!temperatures_fresh) {
+              const std::string policy = id(fan1_failsafe_mode).state;
+              if (policy == "100%") target = 100.0f;
+              else if (policy == "Minimum PWM") target = id(fan1_min_pwm).state;
+              else if (policy == "Keep last") target = id(fan1_applied);
+            }
             if (temperatures_fresh) {
               const float t0 = id(fan1_min_temp).state;
               const float t1 = id(fan1_max_temp).state;
@@ -606,6 +658,12 @@ interval:
           }
           if (id(fan2_enabled).state) {
             float target = id(fan2_failsafe).state;
+            if (!temperatures_fresh) {
+              const std::string policy = id(fan2_failsafe_mode).state;
+              if (policy == "100%") target = 100.0f;
+              else if (policy == "Minimum PWM") target = id(fan2_min_pwm).state;
+              else if (policy == "Keep last") target = id(fan2_applied);
+            }
             if (temperatures_fresh) {
               const float t0 = id(fan2_min_temp).state;
               const float t1 = id(fan2_max_temp).state;
@@ -644,6 +702,12 @@ interval:
           }
           if (id(fan3_enabled).state) {
             float target = id(fan3_failsafe).state;
+            if (!temperatures_fresh) {
+              const std::string policy = id(fan3_failsafe_mode).state;
+              if (policy == "100%") target = 100.0f;
+              else if (policy == "Minimum PWM") target = id(fan3_min_pwm).state;
+              else if (policy == "Keep last") target = id(fan3_applied);
+            }
             if (temperatures_fresh) {
               const float t0 = id(fan3_min_temp).state;
               const float t1 = id(fan3_max_temp).state;
@@ -682,6 +746,12 @@ interval:
           }
           if (id(fan4_enabled).state) {
             float target = id(fan4_failsafe).state;
+            if (!temperatures_fresh) {
+              const std::string policy = id(fan4_failsafe_mode).state;
+              if (policy == "100%") target = 100.0f;
+              else if (policy == "Minimum PWM") target = id(fan4_min_pwm).state;
+              else if (policy == "Keep last") target = id(fan4_applied);
+            }
             if (temperatures_fresh) {
               const float t0 = id(fan4_min_temp).state;
               const float t1 = id(fan4_max_temp).state;
