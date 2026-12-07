@@ -88,7 +88,7 @@ external_components:
     components: [fan_controller]
 
 fan_controller:
-  id: fan_controller
+  id: fan_controller_id
 
 interval:
   - interval: 50ms
@@ -168,7 +168,7 @@ interval:
                 std::string json_out;
                 serializeJson(clean_doc, json_out);
                 id(disk_json).publish_state(json_out);
-                id(fan_controller).updateTemperatures(json_out);
+                id(fan_controller_id).updateTemperatures(json_out);
                 ESP_LOGI("usb", "Valid JSON received: %d disk(s)", count);
               } else {
                 ESP_LOGW("usb", "JSON disks array contains no valid temperatures");
