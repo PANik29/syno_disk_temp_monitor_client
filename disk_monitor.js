@@ -12,6 +12,7 @@ function averageFor(fan){const selected=fan.sources||[];if(!selected.length)retu
 const selectedPoints={};
 function chartFor(fan,index){
  const points=fan.curve||[];
+ if(selectedPoints[index]===undefined)selectedPoints[index]=0;
  const minT=20,maxT=100;
  const left=48,right=548,top=22,bottom=258;
  const x=t=>left+(Number(t)-minT)/(maxT-minT||1)*(right-left);
@@ -83,7 +84,7 @@ function bindFanEvents(){
    for(let i=1;i<pts.length;i++){const gap=Number(pts[i].temp)-Number(pts[i-1].temp);if(gap>bestGap){bestGap=gap;best=i;}}
    const a=pts[Math.max(0,best-1)],b=pts[Math.min(pts.length-1,best)];
    if(bestGap>1){pts.push({temp:Number(((Number(a.temp)+Number(b.temp))/2).toFixed(1)),pwm:Math.round((Number(a.pwm)+Number(b.pwm))/2)});pts.sort((a,b)=>a.temp-b.temp);selectedPoints[index]=pts.findIndex(p=>p.temp===Number(((Number(a.temp)+Number(b.temp))/2).toFixed(1)));}
-   else{const last=pts[pts.length-1];if(Number(last.temp)>=149)return;pts.push({temp:Math.min(150,Number(last.temp)+5),pwm:Math.min(100,Number(last.pwm)+5)});selectedPoints[index]=pts.length-1;}
+   else{const last=pts[pts.length-1];if(Number(last.temp)>=99.5)return;pts.push({temp:Math.min(100,Number(last.temp)+5),pwm:Math.min(100,Number(last.pwm)+5)});selectedPoints[index]=pts.length-1;}
    settingsDirty=true;renderFanCards();
   });
   card.querySelector('[data-remove-point]').addEventListener('click',()=>{const i=selectedPoints[index];if(i===undefined||fan.curve.length<=2)return;fan.curve.splice(i,1);selectedPoints[index]=Math.min(i,fan.curve.length-1);settingsDirty=true;renderFanCards();});
@@ -93,7 +94,7 @@ function bindFanEvents(){
    const applyDrag=e=>{
     if(dragIndex===null)return;
     const q=coords(e),pts=fan.curve,left=48,right=548,top=22,bottom=258;
-    const minT=Math.max(-20,Math.floor(Math.min(20,...pts.map(p=>Number(p.temp)))/10)*10),maxT=Math.min(150,Math.ceil(Math.max(80,...pts.map(p=>Number(p.temp)))/10)*10);
+    const minT=20,maxT=100;
     let temp=minT+(q.x-left)/(right-left)*(maxT-minT),pwm=(bottom-q.y)/(bottom-top)*100;
     const i=dragIndex,low=i===0?20:Number(pts[i-1].temp)+0.5,high=i===pts.length-1?100:Number(pts[i+1].temp)-0.5;
     pts[i].temp=Number(clamp(temp,low,high).toFixed(1));pts[i].pwm=Math.round(clamp(pwm,0,100));
@@ -104,7 +105,7 @@ function bindFanEvents(){
     if(point){dragIndex=Number(point.dataset.curvePoint);selectPoint(dragIndex);svg.setPointerCapture(e.pointerId);e.preventDefault();}
     else if(e.target.closest('[data-curve-chart]')&&fan.curve.length<12){
      const q=coords(e),pts=fan.curve,left=48,right=548,top=22,bottom=258;
-     const minT=Math.max(-20,Math.floor(Math.min(20,...pts.map(p=>Number(p.temp)))/10)*10),maxT=Math.min(150,Math.ceil(Math.max(80,...pts.map(p=>Number(p.temp)))/10)*10);
+     const minT=20,maxT=100;
      const temp=clamp(minT+(q.x-left)/(right-left)*(maxT-minT),20,100),pwm=clamp((bottom-q.y)/(bottom-top)*100,0,100);
      const nearest=pts.reduce((best,p,i)=>Math.abs(Number(p.temp)-temp)<Math.abs(Number(pts[best].temp)-temp)?i:best,0);
      if(pts.length<12&&Math.abs(Number(pts[nearest].temp)-temp)>1){pts.push({temp:Number(temp.toFixed(1)),pwm:Math.round(pwm)});pts.sort((a,b)=>a.temp-b.temp);selectedPoints[index]=pts.findIndex(p=>p.temp===Number(temp.toFixed(1)));settingsDirty=true;renderFanCards();}
