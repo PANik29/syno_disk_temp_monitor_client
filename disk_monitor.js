@@ -31,8 +31,8 @@ function renderSettings(){
   const i=Number(card.dataset.fan);
   card.querySelectorAll('[data-field]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;const k=el.dataset.field;config.fans[i][k]=el.type==='checkbox'?el.checked:(el.type==='number'?Number(el.value):el.value);}));
   card.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;const id=el.dataset.source,src=config.fans[i].sources;config.fans[i].sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);}));
-  card.querySelectorAll('[data-point]').forEach(el=>el.addEventListener('change',()=>{config.fans[i].curve[Number(el.dataset.point)][el.dataset.key]=Number(el.value);}));
-  card.querySelectorAll('[data-delete-point]').forEach(el=>el.addEventListener('click',()=>{config.fans[i].curve.splice(Number(el.dataset.deletePoint),1);renderSettings();}));
+  card.querySelectorAll('[data-point]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;config.fans[i].curve[Number(el.dataset.point)][el.dataset.key]=Number(el.value);}));
+  card.querySelectorAll('[data-delete-point]').forEach(el=>el.addEventListener('click',()=>{settingsDirty=true;config.fans[i].curve.splice(Number(el.dataset.deletePoint),1);renderSettings();}));
   card.querySelector('[data-add-point]').addEventListener('click',()=>{settingsDirty=true;const a=config.fans[i].curve;if(a.length>=12)return;const p=a[a.length-1];a.push({temp:Number(p.temp)+10,pwm:Math.min(100,Number(p.pwm)+10)});renderSettings();});
  });
 }
