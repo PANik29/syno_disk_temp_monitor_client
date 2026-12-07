@@ -94,10 +94,13 @@ class FanController : public esphome::Component {
       JsonObjectConst fan = fanConfig_(i);
       if (!(fan["enabled"] | (i < 2))) {
         setPwm_(i, 0);
+        current_temp_[i] = NAN;
+        failsafe_[i] = false;
         continue;
       }
 
-      bool safe = !last_usb_ms_ || (now - last_usb_ms_ > USB_TIMEOUT_MS);
+      const uint32_t timeout_ms = (uint32_t)(config_["usb_timeout_s"] | 15) * 1000UL;
+      bool safe = !last_usb_ms_ || (now - last_usb_ms_ > timeout_ms);
       float temperature = NAN;
       if (!safe) {
         JsonArrayConst sources = fan["sources"].as<JsonArrayConst>();
@@ -135,10 +138,14 @@ class FanController : public esphome::Component {
       if (!safe && strcmp(mode, "manual") == 0) {
         target = fan["manual_pwm"] | target;
       }
-      const int min_pwm = fan["min_pwm"] | 0;
-      const int max_pwm = fan["max_pwm"] | 100;
-      if (target > 0) target = std::max(min_pwm, target);
-      target = std::max(0, std::min(100, std::min(max_pwm, target)));
+      if (!safe) {
+        const int min_pwm = fan["min_pwm"] | 0;
+        const int max_pwm = fan["max_pwm"] | 100;
+        if (target > 0) target = std::max(min_pwm, target);
+        target = std::max(0, std::min(100, std::min(max_pwm, target)));
+      } else {
+        target = std::max(0, std::min(100, target));
+      }
       setPwm_(i, target);
       current_temp_[i] = temperature;
       failsafe_[i] = safe;
@@ -170,6 +177,7 @@ class FanController : public esphome::Component {
     config_.clear();
     JsonObject root = config_.to<JsonObject>();
     root["version"] = 1;
+    root["usb_timeout_s"] = 15;
     JsonArray fans = root["fans"].to<JsonArray>();
     for (int i = 0; i < FAN_COUNT; ++i) {
       JsonObject fan = fans.add<JsonObject>();
@@ -342,7 +350,8 @@ class FanController : public esphome::Component {
     FanController *self = static_cast<FanController *>(req->user_ctx);
     JsonDocument state;
     JsonObject root = state.to<JsonObject>();
-    root["usb_online"] = self->last_usb_ms_ && millis() - self->last_usb_ms_ <= USB_TIMEOUT_MS;
+    const uint32_t timeout_ms = (uint32_t)(self->config_["usb_timeout_s"] | 15) * 1000UL;
+    root["usb_online"] = self->last_usb_ms_ && millis() - self->last_usb_ms_ <= timeout_ms;
     root["usb_age_ms"] = self->last_usb_ms_ ? millis() - self->last_usb_ms_ : 0;
     root["disks"] = self->disks_.as<JsonArrayConst>();
     JsonArray fans = root["fans"].to<JsonArray>();
@@ -395,7 +404,8 @@ class FanController : public esphome::Component {
       received += n;
     }
     JsonDocument candidate;
-    if (deserializeJson(candidate, body) || !candidate["fans"].is<JsonArray>() ||
+    if (deserializeJson(candidate, body) || (candidate["usb_timeout_s"] | 15) < 5 ||
+        (candidate["usb_timeout_s"] | 15) > 300 || !candidate["fans"].is<JsonArray>() ||
         candidate["fans"].as<JsonArray>().size() != FAN_COUNT) {
       httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid configuration");
       return ESP_FAIL;
@@ -406,13 +416,19 @@ class FanController : public esphome::Component {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid fan curve or sources");
         return ESP_FAIL;
       }
+      float previous_temp = -1000.0f;
       for (JsonObject point : fan["curve"].as<JsonArray>()) {
         float t = point["temp"] | NAN;
         int p = point["pwm"] | -1;
-        if (!std::isfinite(t) || t < -20 || t > 150 || p < 0 || p > 100) {
+        if (!std::isfinite(t) || t < -20 || t > 150 || t <= previous_temp || p < 0 || p > 100) {
           httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Curve values out of range");
           return ESP_FAIL;
         }
+        previous_temp = t;
+      }
+      if ((fan["min_pwm"] | 0) > (fan["max_pwm"] | 100)) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Minimum PWM exceeds maximum PWM");
+        return ESP_FAIL;
       }
       for (const char *key : {"min_pwm", "max_pwm", "failsafe_pwm", "manual_pwm", "ppr"}) {
         int value = fan[key] | -1;
