@@ -485,6 +485,7 @@ class FanController : public esphome::Component {
       return;
     }
     registerUri_("/api/state", HTTP_GET, stateHandler_);
+    registerUri_("/api/state", HTTP_OPTIONS, optionsHandler_);
     registerUri_("/api/config", HTTP_GET, configGetHandler_);
     registerUri_("/api/config", HTTP_POST, configPostHandler_);
     registerUri_("/api/config", HTTP_OPTIONS, optionsHandler_);
