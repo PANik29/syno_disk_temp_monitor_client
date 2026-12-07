@@ -146,7 +146,6 @@ class FanController : public esphome::Component {
       }
 
       int target = safe ? (int)(fan["failsafe_pwm"] | 100) : curvePwm_(fan, temperature);
-      if (now < kick_until_[i]) target = std::max(target, (int)(fan["kick_pwm"] | 100));
       const char *mode = fan["mode"] | "auto";
       if (!safe && strcmp(mode, "manual") == 0) {
         target = fan["manual_pwm"] | target;
@@ -159,6 +158,7 @@ class FanController : public esphome::Component {
       } else {
         target = std::max(0, std::min(100, target));
       }
+      if (now < kick_until_[i]) target = std::max(target, (int)(fan["kick_pwm"] | 100));
       setPwm_(i, target);
       current_temp_[i] = temperature;
       failsafe_[i] = safe;
