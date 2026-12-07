@@ -1,51 +1,89 @@
 const style=document.createElement("style");
-style.textContent=":root{color-scheme:dark;font-family:Arial,sans-serif;background:#101820;color:#eef3f7}*{box-sizing:border-box}body{margin:0;background:#101820;color:#eef3f7}.monitor{max-width:1100px;margin:0 auto;padding:24px 16px}header,.fan-head{display:flex;justify-content:space-between;align-items:center;gap:12px}header{margin-bottom:18px}h1{font-size:23px;margin:0}h2{font-size:18px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}.muted{color:#93a3af;font-size:13px}.status,.pill{padding:8px 11px;border-radius:9px;background:#263743;font-size:13px}.status.ok,.pill.ok{color:#8ce0a7}.status.bad,.pill.safe{color:#ffb1a9;background:#744a20}.tabs,.actions,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}.tab,button{border:1px solid #405461;border-radius:8px;background:#263743;color:#eef3f7;padding:9px 13px;cursor:pointer}.tab.active,button.primary{background:#087c99;border-color:#159bb9}.button.danger,button.danger{background:#522e31;border-color:#8b4c52}.panel,.fan{background:#1b2833;border:1px solid #344451;border-radius:13px;padding:16px;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.metric{background:#243541;border-radius:10px;padding:12px}.metric strong{display:block;font-size:23px;margin-top:5px;font-variant-numeric:tabular-nums}label{display:block;font-size:13px;color:#c5d0d7;margin:10px 0 5px}input,select{background:#101b23;border:1px solid #455966;border-radius:7px;color:#fff;padding:8px;max-width:100%}input[type=number]{width:90px}input[type=text]{width:100%}input[type=checkbox]{accent-color:#21a1bd}.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px}.sources label{display:flex;align-items:center;gap:7px;margin:4px 0}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{text-align:left;padding:7px;border-bottom:1px solid #344451;font-size:13px}td:last-child,th:last-child{text-align:right}.curve-wrap{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;align-items:center}svg{width:100%;height:150px;background:#14212a;border-radius:8px}.hidden{display:none}.foot{font-size:12px;color:#82919c;text-align:right;margin-top:18px}@media(max-width:650px){.curve-wrap{grid-template-columns:1fr}.monitor{padding:16px 10px}}";
+style.textContent=":root{color-scheme:dark;font-family:Arial,sans-serif;background:#000;color:#eee}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:#eee}body{padding:18px 14px}#fan-app{max-width:760px;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}.topline h1{font-size:19px;font-weight:600;margin:0}.connection{font-size:12px;color:#999;white-space:nowrap}.connection.online{color:#27c878}.connection.offline{color:#e0a34d}.fan-card{border:1px solid #292929;border-radius:12px;padding:16px 14px;margin:0 0 16px;background:#050505}.fan-title{font-size:15px;font-weight:600;margin:0 0 16px}.fan-name{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid #444;outline:none;width:min(260px,65%);padding:2px 0}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.metric-label{display:block;color:#aaa;font-size:12px;margin-bottom:6px}.metric-value{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.metric-line{display:flex;justify-content:space-between;align-items:center;padding:2px 0}.section{border-top:1px solid #242424;padding-top:16px;margin-top:14px}.section-title{font-size:13px;font-weight:600;margin:0 0 8px}.section-help{font-size:11px;color:#888;margin:0 0 10px}.sources{display:grid;gap:7px}.source{display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;min-height:20px}.source input{width:15px;height:15px;margin:0;accent-color:#eee}.source-temp{margin-left:auto;color:#aaa;font-variant-numeric:tabular-nums}.average{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;font-weight:600}.average-value{font-size:15px;color:#20c878;font-variant-numeric:tabular-nums}.average-value.invalid{color:#999}.curve-section{margin-top:16px}.curve-chart{display:block;width:100%;height:auto;overflow:visible;margin:6px 0 8px}.curve-chart text{font-family:Arial,sans-serif;fill:#777;font-size:10px}.curve-chart .axis{stroke:#333;stroke-width:1}.curve-chart .curve{fill:none;stroke:#3978c6;stroke-width:2}.curve-chart .point{fill:#3978c6;stroke:#6e9bd7;stroke-width:1}.curve-editor{width:100%;border-collapse:collapse;margin-top:8px}.curve-editor th,.curve-editor td{border-bottom:1px solid #222;padding:7px 4px;font-size:12px;text-align:left}.curve-editor th{color:#999;font-weight:500}.curve-editor input{width:78px;max-width:100%;background:#101010;color:#eee;border:1px solid #393939;border-radius:5px;padding:6px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}button{background:#171717;color:#eee;border:1px solid #444;border-radius:6px;padding:7px 10px;font-size:12px;cursor:pointer}button:disabled{opacity:.35;cursor:default}.save-row{display:flex;align-items:center;gap:12px;margin:8px 0 18px}.save{background:#1d382b;border-color:#276442}.save-status{font-size:12px;color:#999}.empty{font-size:13px;color:#888;padding:12px 0}.fan-enabled{display:flex;align-items:center;gap:7px;color:#aaa;font-size:12px;margin-top:12px}.fan-enabled input{accent-color:#eee}@media(max-width:520px){body{padding:12px 9px}.fan-card{padding:14px 11px}.curve-editor input{width:68px}}";
 document.head.appendChild(style);
-document.body.innerHTML='<main class="monitor"><header><h1>Synology Disk Monitor · Fan Control</h1><span id="connection" class="status">Подключение…</span></header><div class="tabs"><button class="tab active" data-tab="monitor">Мониторинг</button><button class="tab" data-tab="settings">Настройки</button></div><section id="monitor-view"><div class="panel"><h2>Температуры дисков</h2><div id="disk-grid" class="grid"><div class="muted">Ожидание данных…</div></div></div><div id="fan-status" class="grid"></div></section><section id="settings-view" class="hidden"><div id="fan-settings"></div><div class="actions"><button id="save-all" class="primary">Сохранить настройки</button><span id="save-status" class="muted"></span></div></section><div class="foot">Настройки хранятся во внутренней памяти ESP32</div></main>';
+document.body.innerHTML='<main id="fan-app"><header class="topline"><h1>Управление вентиляторами</h1><span id="connection" class="connection">Подключение…</span></header><div id="fans"><div class="empty">Загрузка настроек…</div></div><div class="save-row"><button id="save-all" class="save">Сохранить настройки</button><span id="save-status" class="save-status"></span></div></main>';
 const API=location.protocol+'//'+location.hostname+':8788/api';
 let config=null,state=null,settingsDirty=false,diskSignature="";
 const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,options={}){const headers={...(options.headers||{})};if(options.method==='POST')headers['Content-Type']='application/json';const r=await fetch(API+path,{...options,headers});if(!r.ok)throw new Error(await r.text()||r.statusText);return r.json();}
-function drawMonitor(){
- if(!state)return;
- const c=$('#connection');c.textContent=state.usb_online?'USB: подключено':'USB: нет данных';c.className='status '+(state.usb_online?'ok':'bad');
- $('#disk-grid').innerHTML=state.disks&&state.disks.length?state.disks.map(d=>'<div class="metric"><span class="muted">'+esc(d.id)+'</span><strong>'+Number(d.temp).toFixed(1)+' °C</strong></div>').join(''):'<div class="muted">Нет температурных данных</div>';
- $('#fan-status').innerHTML=(state.fans||[]).map(f=>'<div class="panel"><div class="fan-head"><h3>'+esc(f.name)+'</h3><span class="pill '+(f.failsafe?'safe':'ok')+'">'+(f.failsafe?'Аварийный режим':'Автоматически')+'</span></div><div class="grid"><div class="metric"><span class="muted">PWM</span><strong>'+f.pwm+'%</strong></div><div class="metric"><span class="muted">Обороты</span><strong>'+f.rpm+' RPM</strong></div><div class="metric"><span class="muted">Температура</span><strong>'+(f.temperature>=0?f.temperature.toFixed(1)+' °C':'—')+'</strong></div></div><div class="muted">GPIO PWM '+f.pwm_pin+' · тахометр GPIO '+f.tach_pin+'</div></div>').join('');
+async function api(path,options={}){const headers={...(options.headers||{})};if(options.method==='POST')headers['Content-Type']='application/json';const response=await fetch(API+path,{...options,headers});if(!response.ok)throw new Error(await response.text()||response.statusText);return response.json();}
+function averageFor(fan){const selected=fan.sources||[];if(!selected.length)return null;const disks=state?.disks||[],values=[];for(const id of selected){const disk=disks.find(d=>d.id===id);if(!disk||!Number.isFinite(Number(disk.temp)))return null;values.push(Number(disk.temp));}return values.reduce((a,b)=>a+b,0)/values.length;}
+function chartFor(fan){
+ const points=fan.curve||[],minT=Math.min(20,...points.map(p=>Number(p.temp))),maxT=Math.max(80,...points.map(p=>Number(p.temp))),left=42,right=548,top=16,bottom=178;
+ const x=t=>left+(Number(t)-minT)/(maxT-minT||1)*(right-left),y=p=>bottom-Number(p)/100*(bottom-top);
+ let svg='<svg class="curve-chart" viewBox="0 0 560 205" role="img" aria-label="Кривая температуры и скорости вентилятора">';
+ [0,30,60,90,100].forEach(v=>{svg+='<line class="axis" x1="'+left+'" y1="'+y(v)+'" x2="'+right+'" y2="'+y(v)+'"/><text x="5" y="'+(y(v)+3)+'">'+v+'%</text>';});
+ [minT,Math.round((minT+maxT)/2),maxT].forEach(v=>{svg+='<line class="axis" x1="'+x(v)+'" y1="'+top+'" x2="'+x(v)+'" y2="'+bottom+'"/><text text-anchor="middle" x="'+x(v)+'" y="195">'+v+'°C</text>';});
+ if(points.length){svg+='<polyline class="curve" points="'+points.map(p=>x(p.temp)+','+y(p.pwm)).join(' ')+'"/>';points.forEach(p=>{svg+='<circle class="point" cx="'+x(p.temp)+'" cy="'+y(p.pwm)+'" r="3.5"/>';});}
+ return svg+'</svg>';
 }
-function drawCurve(f){
- const pts=f.curve||[],minT=Math.min(0,...pts.map(p=>Number(p.temp))),maxT=Math.max(80,...pts.map(p=>Number(p.temp)));
- const xy=pts.map(p=>(12+(Number(p.temp)-minT)/(maxT-minT||1)*276)+','+(132-Number(p.pwm)*1.12)).join(' ');
- return '<div class="curve-wrap"><svg viewBox="0 0 300 150"><line x1="12" y1="132" x2="288" y2="132" stroke="#607481"/><line x1="12" y1="12" x2="12" y2="132" stroke="#607481"/><polyline points="'+xy+'" fill="none" stroke="#32b7d2" stroke-width="3"/>'+pts.map(p=>'<circle cx="'+(12+(Number(p.temp)-minT)/(maxT-minT||1)*276)+'" cy="'+(132-Number(p.pwm)*1.12)+'" r="4" fill="#f3bd62"/>').join('')+'<text x="15" y="146" fill="#93a3af" font-size="9">'+minT+'°</text><text x="270" y="146" fill="#93a3af" font-size="9">'+maxT+'°</text></svg><div class="muted">Температура → PWM. Между точками — линейная интерполяция.</div></div>';
-}
-function renderSettings(){
- if(!config||!state)return;
- const disks=state.disks||[];
- $('#fan-settings').innerHTML='<div class="panel"><h2>Связь с источником температур</h2><label>Считать USB потерянным через, секунд</label><input id="usb-timeout" type="number" min="5" max="300" value="'+(config.usb_timeout_s||15)+'"><div class="muted">После этого времени активные вентиляторы перейдут на заданный для каждого из них аварийный PWM.</div></div>'+config.fans.map((f,i)=>{
-  const sourceIds=[...new Set([...disks.map(d=>d.id),...(f.sources||[])])];
-  const sourceHtml=sourceIds.length?sourceIds.map(id=>{const d=disks.find(x=>x.id===id);return '<label><input type="checkbox" data-source="'+esc(id)+'" '+((f.sources||[]).includes(id)?'checked':'')+'> '+esc(id)+' · '+(d?Number(d.temp).toFixed(1)+' °C':'нет данных')+'</label>';}).join(''):'<span class="muted">Ожидание списка дисков по USB</span>';
-  const points=f.curve.map((p,j)=>'<tr><td><input type="number" step="0.5" data-point="'+j+'" data-key="temp" value="'+p.temp+'"></td><td><input type="number" min="0" max="100" data-point="'+j+'" data-key="pwm" value="'+p.pwm+'"></td><td><button class="danger" data-delete-point="'+j+'" '+(f.curve.length<=2?'disabled':'')+'>Удалить</button></td></tr>').join('');
-  return '<article class="fan" data-fan="'+i+'"><div class="fan-head"><h2>'+esc(f.name)+'</h2><label><input type="checkbox" data-field="enabled" '+(f.enabled?'checked':'')+'> Включён</label></div><div class="grid"><div><label>Название</label><input type="text" data-field="name" value="'+esc(f.name)+'"></div><div><label>Режим</label><select data-field="mode"><option value="auto" '+(f.mode==='auto'?'selected':'')+'>Автоматический</option><option value="manual" '+(f.mode==='manual'?'selected':'')+'>Ручной</option></select></div><div><label>Ручной PWM, %</label><input type="number" min="0" max="100" data-field="manual_pwm" value="'+f.manual_pwm+'"></div><div><label>Аварийный PWM при потере связи, %</label><input type="number" min="0" max="100" data-field="failsafe_pwm" value="'+f.failsafe_pwm+'"></div><div><label>Минимальный PWM, %</label><input type="number" min="0" max="100" data-field="min_pwm" value="'+f.min_pwm+'"></div><div><label>Максимальный PWM, %</label><input type="number" min="0" max="100" data-field="max_pwm" value="'+f.max_pwm+'"></div><div><label>Импульсов на оборот</label><input type="number" min="1" max="8" data-field="ppr" value="'+f.ppr+'"></div><div><label>Стартовый PWM, %</label><input type="number" min="0" max="100" data-field="kick_pwm" value="'+f.kick_pwm+'"></div><div><label>Длительность старта, с</label><input type="number" min="0" max="10" data-field="kick_s" value="'+f.kick_s+'"></div><div><label><input type="checkbox" data-field="invert_pwm" '+(f.invert_pwm?'checked':'')+'> Инвертировать PWM</label><span class="muted">Для инвертирующего транзисторного ключа</span></div></div><h3>Источники температуры (среднее выбранных)</h3><div class="sources">'+sourceHtml+'</div><h3 style="margin-top:18px">Кривая охлаждения</h3>'+drawCurve(f)+'<table><thead><tr><th>Температура, °C</th><th>PWM, %</th><th></th></tr></thead><tbody>'+points+'</tbody></table><div class="actions"><button data-add-point>Добавить точку</button><span class="muted">2–12 точек; температура должна возрастать</span></div></article>';
+function renderFanCards(){
+ if(!config)return;
+ const disks=state?.disks||[];
+ $('#fans').innerHTML=config.fans.map((fan,index)=>{
+  const average=averageFor(fan);
+  const sources=disks.length?disks.map(d=>'<label class="source"><input type="checkbox" data-source="'+esc(d.id)+'" '+((fan.sources||[]).includes(d.id)?'checked':'')+'> <span>'+esc(d.id)+'</span><span class="source-temp">'+Number(d.temp).toFixed(1)+' °C</span></label>').join(''):'<div class="empty">Ожидание температур от USB</div>';
+  const rows=(fan.curve||[]).map((point,j)=>'<tr><td><input type="number" step="0.5" min="-20" max="150" data-point="'+j+'" data-key="temp" value="'+Number(point.temp)+'"></td><td><input type="number" min="0" max="100" data-point="'+j+'" data-key="pwm" value="'+Number(point.pwm)+'"></td><td><button type="button" data-delete-point="'+j+'" '+(fan.curve.length<=2?'disabled':'')+'>Удалить</button></td></tr>').join('');
+  return '<article class="fan-card" data-fan="'+index+'"><h2 class="fan-title">Вентилятор '+(index+1)+' — <input class="fan-name" type="text" data-field="name" aria-label="Название вентилятора" value="'+esc(fan.name||('Вентилятор '+(index+1)))+'"></h2><div class="metrics"><div><div class="metric-line"><span class="metric-label">PWM</span><strong class="metric-value" data-live="pwm">—</strong></div><div class="metric-line"><span class="metric-label">Обороты</span><strong class="metric-value" data-live="rpm">—</strong></div></div><div><div class="metric-line"><span class="metric-label">Состояние</span><strong class="metric-value" data-live="status">—</strong></div><div class="metric-line"><span class="metric-label">Температура</span><strong class="metric-value" data-live="temp">—</strong></div></div></div><section class="section"><h3 class="section-title">Источники температуры</h3><p class="section-help">Выбрать датчики, участвующие в расчёте средней температуры</p><div class="sources">'+sources+'</div><div class="average"><span>Средняя температура</span><span class="average-value '+(average===null?'invalid':'')+'" data-average>'+(average===null?'—':average.toFixed(1)+' °C')+'</span></div></section><section class="section curve-section"><h3 class="section-title">Кривая охлаждения</h3><p class="section-help">Зависимость температуры от скорости вентилятора</p>'+chartFor(fan)+'<table class="curve-editor"><thead><tr><th>Температура, °C</th><th>PWM, %</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><div class="actions"><button type="button" data-add-point '+(fan.curve.length>=12?'disabled':'')+'>Добавить точку</button></div></section><label class="fan-enabled"><input type="checkbox" data-field="enabled" '+(fan.enabled?'checked':'')+'> Вентилятор включён</label></article>';
  }).join('');
- $('#usb-timeout').addEventListener('change',e=>{settingsDirty=true;config.usb_timeout_s=Number(e.target.value);});
- $('#fan-settings').querySelectorAll('[data-fan]').forEach(card=>{
-  const i=Number(card.dataset.fan);
-  card.querySelectorAll('[data-field]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;const k=el.dataset.field;config.fans[i][k]=el.type==='checkbox'?el.checked:(el.type==='number'?Number(el.value):el.value);}));
-  card.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;const id=el.dataset.source,src=config.fans[i].sources;config.fans[i].sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);}));
-  card.querySelectorAll('[data-point]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;config.fans[i].curve[Number(el.dataset.point)][el.dataset.key]=Number(el.value);}));
-  card.querySelectorAll('[data-delete-point]').forEach(el=>el.addEventListener('click',()=>{settingsDirty=true;config.fans[i].curve.splice(Number(el.dataset.deletePoint),1);renderSettings();}));
-  card.querySelector('[data-add-point]').addEventListener('click',()=>{settingsDirty=true;const a=config.fans[i].curve;if(a.length>=12)return;const p=a[a.length-1];a.push({temp:Number(p.temp)+10,pwm:Math.min(100,Number(p.pwm)+10)});renderSettings();});
+ bindFanEvents();updateLiveValues();
+}
+function bindFanEvents(){
+ $('#fans').querySelectorAll('[data-fan]').forEach(card=>{
+  const index=Number(card.dataset.fan),fan=config.fans[index];
+  card.querySelectorAll('[data-field]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;fan[el.dataset.field]=el.type==='checkbox'?el.checked:el.value;}));
+  card.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;const id=el.dataset.source,src=fan.sources||[];fan.sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);updateLiveValues();}));
+  card.querySelectorAll('[data-point]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;fan.curve[Number(el.dataset.point)][el.dataset.key]=Number(el.value);renderFanCards();}));
+  card.querySelectorAll('[data-delete-point]').forEach(el=>el.addEventListener('click',()=>{settingsDirty=true;fan.curve.splice(Number(el.dataset.deletePoint),1);renderFanCards();}));
+  card.querySelector('[data-add-point]').addEventListener('click',()=>{if(fan.curve.length>=12)return;settingsDirty=true;const last=fan.curve[fan.curve.length-1]||{temp:30,pwm:25};fan.curve.push({temp:Number(last.temp)+10,pwm:Math.min(100,Number(last.pwm)+10)});renderFanCards();});
+ });
+}
+function updateLiveValues(){
+ if(!state||!config)return;
+ state.fans?.forEach((live,index)=>{
+  const card=$('[data-fan="'+index+'"]');if(!card)return;
+  $('[data-live="pwm"]',card).textContent=live.pwm+'%';
+  $('[data-live="rpm"]',card).textContent=live.rpm+' RPM';
+  $('[data-live="status"]',card).textContent=live.failsafe?'Аварийный':'Работа';
+  $('[data-live="temp"]',card).textContent=live.temperature>=0?Number(live.temperature).toFixed(1)+' °C':'—';
+  const avg=averageFor(config.fans[index]),el=$('[data-average]',card);
+  if(el){el.textContent=avg===null?'—':avg.toFixed(1)+' °C';el.classList.toggle('invalid',avg===null);}
  });
 }
 async function saveConfig(){
- const out=$('#save-status');out.textContent='Сохранение…';
+ const status=$('#save-status');status.textContent='Сохранение…';
  try{
-  config.fans.forEach(f=>f.curve.sort((a,b)=>Number(a.temp)-Number(b.temp)));
-  for(const f of config.fans){if(f.curve.length<2||f.curve.length>12)throw new Error('Для каждого вентилятора нужно 2–12 точек');for(let i=1;i<f.curve.length;i++)if(Number(f.curve[i].temp)<=Number(f.curve[i-1].temp))throw new Error('Температуры точек должны возрастать');if(f.min_pwm>f.max_pwm)throw new Error('Минимальный PWM выше максимального');}
-  await api('/config',{method:'POST',body:JSON.stringify(config)});settingsDirty=false;out.textContent='Сохранено в ESP32';
- }catch(e){out.textContent='Ошибка: '+e.message;}
+  for(const fan of config.fans){
+   if(!Array.isArray(fan.curve)||fan.curve.length<2||fan.curve.length>12)throw new Error('Для каждого вентилятора нужно 2–12 точек');
+   fan.curve.sort((a,b)=>Number(a.temp)-Number(b.temp));
+   for(let i=0;i<fan.curve.length;i++){const p=fan.curve[i];if(!Number.isFinite(Number(p.temp))||Number(p.temp)<-20||Number(p.temp)>150||!Number.isFinite(Number(p.pwm))||Number(p.pwm)<0||Number(p.pwm)>100)throw new Error('Проверь значения кривой');if(i&&Number(p.temp)<=Number(fan.curve[i-1].temp))throw new Error('Температуры точек должны возрастать');}
+  }
+  await api('/config',{method:'POST',body:JSON.stringify(config)});settingsDirty=false;status.textContent='Сохранено';renderFanCards();
+ }catch(error){status.textContent='Ошибка: '+error.message;}
 }
 $('#save-all').addEventListener('click',saveConfig);
-document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));$('#monitor-view').classList.toggle('hidden',t.dataset.tab!=='monitor');$('#settings-view').classList.toggle('hidden',t.dataset.tab!=='settings');}));
-async function refresh(){try{state=await api('/state');drawMonitor();const signature=(state.disks||[]).map(d=>d.id).sort().join('|');if(!config){config=await api('/config');diskSignature=signature;renderSettings();}else if(signature!==diskSignature&&!settingsDirty){diskSignature=signature;renderSettings();}}catch(e){const c=$('#connection');c.textContent='Нет связи с ESP32';c.className='status bad';}}
+async function refresh(){
+ try{
+  state=await api('/state');
+  const connection=$('#connection');connection.textContent=state.usb_online?'USB подключён':'Нет данных USB';connection.className='connection '+(state.usb_online?'online':'offline');
+  const signature=(state.disks||[]).map(d=>d.id).sort().join('|');
+  if(!config){config=await api('/config');diskSignature=signature;renderFanCards();}
+  else if(signature!==diskSignature&&!settingsDirty){diskSignature=signature;renderFanCards();}
+  else{
+   updateLiveValues();
+   if(!settingsDirty){
+    $$('#fans [data-fan]').forEach((card,index)=>{
+     const sourceBox=$('.sources',card),ids=(state.disks||[]).map(d=>d.id).join('|');
+     if(sourceBox&&sourceBox.dataset.signature!==ids){
+      sourceBox.dataset.signature=ids;
+      const selected=config.fans[index].sources||[];
+      sourceBox.innerHTML=state.disks?.length?state.disks.map(d=>'<label class="source"><input type="checkbox" data-source="'+esc(d.id)+'" '+(selected.includes(d.id)?'checked':'')+'> <span>'+esc(d.id)+'</span><span class="source-temp">'+Number(d.temp).toFixed(1)+' °C</span></label>').join(''):'<div class="empty">Ожидание температур от USB</div>';
+      sourceBox.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{const id=el.dataset.source,src=config.fans[index].sources||[];config.fans[index].sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);settingsDirty=true;updateLiveValues();}));
+     }else if(sourceBox){sourceBox.querySelectorAll('.source').forEach(label=>{const id=$('[data-source]',label)?.dataset.source,disk=state.disks?.find(d=>d.id===id),temp=$('.source-temp',label);if(temp&&disk)temp.textContent=Number(disk.temp).toFixed(1)+' °C';});}
+    });
+   }
+  }
+ }catch(error){const connection=$('#connection');connection.textContent='Нет связи с ESP32';connection.className='connection offline';}
+}
 refresh();setInterval(refresh,1000);
