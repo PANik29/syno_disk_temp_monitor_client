@@ -101,7 +101,7 @@ sensor:
     accuracy_decimals: 0
     update_interval: 1s
     lambda: |-
-      const float ppr = id(fan1_ppr);
+      const float ppr = id(fan1_ppr).state;
       if (ppr < 1.0f) return 0.0f;
       return id(fan1_tach_raw).state / ppr;
   - platform: pulse_counter
@@ -121,7 +121,7 @@ sensor:
     accuracy_decimals: 0
     update_interval: 1s
     lambda: |-
-      const float ppr = id(fan2_ppr);
+      const float ppr = id(fan2_ppr).state;
       if (ppr < 1.0f) return 0.0f;
       return id(fan2_tach_raw).state / ppr;
   - platform: pulse_counter
@@ -141,7 +141,7 @@ sensor:
     accuracy_decimals: 0
     update_interval: 1s
     lambda: |-
-      const float ppr = id(fan3_ppr);
+      const float ppr = id(fan3_ppr).state;
       if (ppr < 1.0f) return 0.0f;
       return id(fan3_tach_raw).state / ppr;
   - platform: pulse_counter
@@ -161,7 +161,7 @@ sensor:
     accuracy_decimals: 0
     update_interval: 1s
     lambda: |-
-      const float ppr = id(fan4_ppr);
+      const float ppr = id(fan4_ppr).state;
       if (ppr < 1.0f) return 0.0f;
       return id(fan4_tach_raw).state / ppr;
 
@@ -609,7 +609,7 @@ interval:
           if (id(fan1_enabled).state) {
             float target = id(fan1_failsafe).state;
             if (!temperatures_fresh) {
-              const std::string policy = id(fan1_failsafe_mode).state;
+              const std::string policy = id(fan1_failsafe_mode).current_option();
               if (policy == "100%") target = 100.0f;
               else if (policy == "Minimum PWM") target = id(fan1_min_pwm).state;
               else if (policy == "Keep last") target = id(fan1_applied);
@@ -653,7 +653,7 @@ interval:
           if (id(fan2_enabled).state) {
             float target = id(fan2_failsafe).state;
             if (!temperatures_fresh) {
-              const std::string policy = id(fan2_failsafe_mode).state;
+              const std::string policy = id(fan2_failsafe_mode).current_option();
               if (policy == "100%") target = 100.0f;
               else if (policy == "Minimum PWM") target = id(fan2_min_pwm).state;
               else if (policy == "Keep last") target = id(fan2_applied);
@@ -697,7 +697,7 @@ interval:
           if (id(fan3_enabled).state) {
             float target = id(fan3_failsafe).state;
             if (!temperatures_fresh) {
-              const std::string policy = id(fan3_failsafe_mode).state;
+              const std::string policy = id(fan3_failsafe_mode).current_option();
               if (policy == "100%") target = 100.0f;
               else if (policy == "Minimum PWM") target = id(fan3_min_pwm).state;
               else if (policy == "Keep last") target = id(fan3_applied);
@@ -741,7 +741,7 @@ interval:
           if (id(fan4_enabled).state) {
             float target = id(fan4_failsafe).state;
             if (!temperatures_fresh) {
-              const std::string policy = id(fan4_failsafe_mode).state;
+              const std::string policy = id(fan4_failsafe_mode).current_option();
               if (policy == "100%") target = 100.0f;
               else if (policy == "Minimum PWM") target = id(fan4_min_pwm).state;
               else if (policy == "Keep last") target = id(fan4_applied);
