@@ -85,7 +85,11 @@ ota:
 # JS встраивается в прошивку; при работе устройства интернет не нужен.
 packages:
   disk_monitor_web: github://PANik29/syno_disk_temp_monitor_client/web-ui.yaml@feature/fan-control
-  fan_control: github://PANik29/syno_disk_temp_monitor_client/fan-control.yaml@feature/fan-control
+  fan_control:
+    url: https://github.com/PANik29/syno_disk_temp_monitor_client
+    files: fan-control.yaml
+    ref: feature/fan-control
+    refresh: 1min
 
 text_sensor:
   - platform: template
