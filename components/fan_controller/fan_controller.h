@@ -103,8 +103,6 @@ class FanController : public esphome::Component {
         setPwm_(i, 0);
         current_temp_[i] = NAN;
         failsafe_[i] = false;
-        current_temp_[i] = NAN;
-        failsafe_[i] = false;
         continue;
       }
 
@@ -360,7 +358,8 @@ class FanController : public esphome::Component {
     cors_(req);
     FanController *self = static_cast<FanController *>(req->user_ctx);
     if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(100)) != pdTRUE) {
-      httpd_resp_send_err(req, HTTPD_503_SERVICE_UNAVAILABLE, "Controller busy");
+      httpd_resp_set_status(req, "503 Service Unavailable");
+      httpd_resp_sendstr(req, "Controller busy");
       return ESP_FAIL;
     }
     JsonDocument state;
