@@ -120,7 +120,7 @@ class FanController {
       }
 
       int target = safe ? (int)(fan["failsafe_pwm"] | 100) : curvePwm_(fan, temperature);
-      if ((fan["mode"] | "auto") == std::string("manual")) {
+      if (!safe && (fan["mode"] | "auto") == std::string("manual")) {
         target = fan["manual_pwm"] | target;
       }
       const int min_pwm = fan["min_pwm"] | 0;
@@ -168,6 +168,7 @@ class FanController {
       fan["failsafe_pwm"] = 100;
       fan["manual_pwm"] = 50;
       fan["ppr"] = 2;
+      fan["invert_pwm"] = true;
       fan["sources"].to<JsonArray>();
       JsonArray curve = fan["curve"].to<JsonArray>();
       addPoint_(curve, 30, 25);
@@ -302,7 +303,8 @@ class FanController {
   void setPwm_(int index, int percent) {
     percent = std::max(0, std::min(100, percent));
     pwm_[index] = percent;
-    const uint32_t duty = (uint32_t)((uint64_t)percent * PWM_MAX_DUTY / 100);
+    const bool inverted = fanConfig_(index)["invert_pwm"] | false;
+    const uint32_t duty = (uint32_t)((uint64_t)(inverted ? 100 - percent : percent) * PWM_MAX_DUTY / 100);
     ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)index, duty);
     ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)index);
   }
@@ -332,7 +334,9 @@ class FanController {
     for (int i = 0; i < FAN_COUNT; ++i) {
       JsonObject item = fans.add<JsonObject>();
       item["index"] = i;
-      item["name"] = self->fanConfig_(i)["name"] | String("Fan ") + String(i + 1);
+      char fallback_name[16];
+      snprintf(fallback_name, sizeof(fallback_name), "Fan %d", i + 1);
+      item["name"] = self->fanConfig_(i)["name"] | fallback_name;
       item["enabled"] = self->fanConfig_(i)["enabled"] | false;
       item["pwm"] = self->pwm_[i];
       item["rpm"] = self->rpm_[i];
@@ -406,7 +410,7 @@ class FanController {
       }
     }
     self->config_.clear();
-    self->config_.set(candidate);
+    self->config_.set(candidate.as<JsonVariantConst>());
     self->normalizeConfig_();
     self->saveConfig_();
     httpd_resp_set_type(req, "application/json");
