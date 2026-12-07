@@ -1,4 +1,4 @@
-name: ESPHome compile # validates the current fan-control package
+name: ESPHome compile # validates current C3 firmware configuration
 
 on:
   push:
