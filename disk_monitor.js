@@ -18,7 +18,7 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-document.body.innerHTML = `
+document.body.insertAdjacentHTML("afterbegin", `
   <main class="monitor">
     <header class="head">
       <h1>Synology Disk Monitor</h1>
@@ -26,7 +26,7 @@ document.body.innerHTML = `
     </header>
     <section class="panel" id="disk-list"><div class="empty">Ожидание данных от Synology…</div></section>
     <div class="foot" id="rx-status">Ожидание первого корректного JSON</div>
-  </main>`;
+  </main>`);
 
 const list = document.getElementById("disk-list");
 const heart = document.getElementById("rx-heart");
