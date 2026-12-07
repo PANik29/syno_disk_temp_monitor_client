@@ -3,7 +3,7 @@
 web_server:
   port: 8787
   version: 3
-  log: false
+  log: true
   js_include: disk_monitor.js
   sorting_groups:
     - id: sorting_group_general
