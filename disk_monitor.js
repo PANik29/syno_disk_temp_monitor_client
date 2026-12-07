@@ -153,7 +153,7 @@ function updateLiveValues(){
   const card=$('[data-fan="'+index+'"]');if(!card)return;
   $('[data-live="pwm"]',card).textContent=live.pwm+'%';
   $('[data-live="rpm"]',card).textContent=live.rpm+' RPM';
-  const mode=$('[data-live="mode"]',card);if(mode){mode.textContent=live.failsafe?'АВАРИЙНЫЙ (100% по защите)':'По кривой';mode.classList.toggle('invalid',!!live.failsafe);}
+  const mode=$('[data-live="mode"]',card);if(mode){mode.textContent=live.failsafe?'Нет температур — PWM '+live.pwm+'%':'По кривой';mode.classList.toggle('invalid',!!live.failsafe);}
   const avg=averageFor(config.fans[index]),el=$('[data-average]',card);
   if(el){el.textContent=avg===null?'—':avg.toFixed(1)+' °C';el.classList.toggle('invalid',avg===null);}
  });
