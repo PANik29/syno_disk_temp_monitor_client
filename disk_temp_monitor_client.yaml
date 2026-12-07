@@ -84,7 +84,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/PANik29/syno_disk_temp_monitor_client
-      ref: 0d989046a30db416efc485bb339ac616071c69b5
+      ref: f3a0111e493ed4be8e18a212b25c9cf4cacd1363
     components: [fan_controller]
 
 fan_controller:
