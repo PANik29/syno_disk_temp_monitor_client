@@ -34,11 +34,28 @@ function sourceOptionsFor(fan){
 }
 function renderFanCards(){
  if(!config)return;
- const disks=state?.disks||[];
  $('#fans').innerHTML=config.fans.map((fan,index)=>{
   const average=averageFor(fan);
   const sources=sourceOptionsFor(fan);
-  return '<article class="fan-card" data-fan="'+index+'"><h2 class="fan-title">Вентилятор '+(index+1)+' — <input class="fan-name" type="text" data-field="name" aria-label="Название вентилятора" value="'+esc(fan.name||('Вентилятор '+(index+1)))+'"></h2><div class="metrics"><div class="metric-line"><span class="metric-label">PWM</span><strong class="metric-value" data-live="pwm">—</strong></div><div class="metric-line"><span class="metric-label">Обороты</span><strong class="metric-value" data-live="rpm">—</strong></div></div><section class="section"><h3 class="section-title">Источники температуры</h3><p class="section-help">Выбрать датчики, участвующие в расчёте средней температуры</p><div class="sources">'+sources+'</div><div class="average"><span>Средняя температура</span><span class="average-value '+(average===null?'invalid':'')+'" data-average>'+(average===null?'—':average.toFixed(1)+' °C')+'</span></div></section><section class="section curve-section"><h3 class="section-title">Кривая охлаждения</h3><p class="section-help">Зависимость температуры от скорости вентилятора</p>'+chartFor(fan,index)</section><label class="fan-enabled"><input type="checkbox" data-field="enabled" '+(fan.enabled?'checked':'')+'> Вентилятор включён</label></article>';
+  return `<article class="fan-card" data-fan="${index}">
+   <h2 class="fan-title">Вентилятор ${index+1} — <input class="fan-name" type="text" data-field="name" aria-label="Название вентилятора" value="${esc(fan.name||('Вентилятор '+(index+1)))}"></h2>
+   <div class="metrics">
+    <div class="metric-line"><span class="metric-label">PWM</span><strong class="metric-value" data-live="pwm">—</strong></div>
+    <div class="metric-line"><span class="metric-label">Обороты</span><strong class="metric-value" data-live="rpm">—</strong></div>
+   </div>
+   <section class="section">
+    <h3 class="section-title">Источники температуры</h3>
+    <p class="section-help">Выбрать датчики, участвующие в расчёте средней температуры</p>
+    <div class="sources">${sources}</div>
+    <div class="average"><span>Средняя температура</span><span class="average-value ${average===null?'invalid':''}" data-average>${average===null?'—':average.toFixed(1)+' °C'}</span></div>
+   </section>
+   <section class="section curve-section">
+    <h3 class="section-title">Кривая охлаждения</h3>
+    <p class="section-help">Зависимость температуры от скорости вентилятора</p>
+    ${chartFor(fan,index)}
+   </section>
+   <label class="fan-enabled"><input type="checkbox" data-field="enabled" ${fan.enabled?'checked':''}> Вентилятор включён</label>
+  </article>`;
  }).join('');
  bindFanEvents();updateLiveValues();
 }
