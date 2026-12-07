@@ -1,0 +1,720 @@
+# Fan controller for ESP32-C3 SuperMini.
+# PWM output is logic-level only: use a suitable MOSFET/transistor driver.
+# TACH inputs use the ESP32 internal pull-up (INPUT_PULLUP). For open-collector
+# tach outputs this is usually sufficient; an external 4.7k-10k pull-up to 3.3V
+# may be added if the cable is long/noisy. NEVER pull a tach signal up to 5V.
+# Four physical channels are fixed in firmware; enable only connected fans in the web UI.
+# All fans currently use the arithmetic mean of the fresh Synology disk temperatures.
+
+globals:
+  - id: avg_disk_temp
+    type: float
+    initial_value: "0"
+  - id: valid_disk_count
+    type: int
+    initial_value: "0"
+  - id: last_usb_data_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: temperature_timeout_s
+    type: int
+    restore_value: yes
+    initial_value: "15"
+  - id: fan1_kick_until
+    type: uint32_t
+    initial_value: "0"
+  - id: fan1_applied
+    type: float
+    initial_value: "0"
+  - id: fan1_pending
+    type: float
+    initial_value: "0"
+  - id: fan1_pending_since
+    type: uint32_t
+    initial_value: "0"
+  - id: fan2_kick_until
+    type: uint32_t
+    initial_value: "0"
+  - id: fan2_applied
+    type: float
+    initial_value: "0"
+  - id: fan2_pending
+    type: float
+    initial_value: "0"
+  - id: fan2_pending_since
+    type: uint32_t
+    initial_value: "0"
+  - id: fan3_kick_until
+    type: uint32_t
+    initial_value: "0"
+  - id: fan3_applied
+    type: float
+    initial_value: "0"
+  - id: fan3_pending
+    type: float
+    initial_value: "0"
+  - id: fan3_pending_since
+    type: uint32_t
+    initial_value: "0"
+  - id: fan4_kick_until
+    type: uint32_t
+    initial_value: "0"
+  - id: fan4_applied
+    type: float
+    initial_value: "0"
+  - id: fan4_pending
+    type: float
+    initial_value: "0"
+  - id: fan4_pending_since
+    type: uint32_t
+    initial_value: "0"
+
+output:
+  - platform: ledc
+    id: fan1_pwm
+    pin: ${fan1_pwm_pin}
+    frequency: 25000 Hz
+  - platform: ledc
+    id: fan2_pwm
+    pin: ${fan2_pwm_pin}
+    frequency: 25000 Hz
+  - platform: ledc
+    id: fan3_pwm
+    pin: ${fan3_pwm_pin}
+    frequency: 25000 Hz
+  - platform: ledc
+    id: fan4_pwm
+    pin: ${fan4_pwm_pin}
+    frequency: 25000 Hz
+
+sensor:
+  - platform: pulse_counter
+    id: fan1_tach_raw
+    pin:
+      number: ${fan1_tach_pin}
+      mode:
+        input: true
+        pullup: true
+    update_interval: 1s
+    internal: true
+    internal_filter: 100us
+  - platform: template
+    name: "Fan 1 RPM"
+    id: fan1_rpm
+    unit_of_measurement: "RPM"
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: |-
+      const float ppr = id(fan1_ppr);
+      if (ppr < 1.0f) return 0.0f;
+      return id(fan1_tach_raw).state / ppr;
+  - platform: pulse_counter
+    id: fan2_tach_raw
+    pin:
+      number: ${fan2_tach_pin}
+      mode:
+        input: true
+        pullup: true
+    update_interval: 1s
+    internal: true
+    internal_filter: 100us
+  - platform: template
+    name: "Fan 2 RPM"
+    id: fan2_rpm
+    unit_of_measurement: "RPM"
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: |-
+      const float ppr = id(fan2_ppr);
+      if (ppr < 1.0f) return 0.0f;
+      return id(fan2_tach_raw).state / ppr;
+  - platform: pulse_counter
+    id: fan3_tach_raw
+    pin:
+      number: ${fan3_tach_pin}
+      mode:
+        input: true
+        pullup: true
+    update_interval: 1s
+    internal: true
+    internal_filter: 100us
+  - platform: template
+    name: "Fan 3 RPM"
+    id: fan3_rpm
+    unit_of_measurement: "RPM"
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: |-
+      const float ppr = id(fan3_ppr);
+      if (ppr < 1.0f) return 0.0f;
+      return id(fan3_tach_raw).state / ppr;
+  - platform: pulse_counter
+    id: fan4_tach_raw
+    pin:
+      number: ${fan4_tach_pin}
+      mode:
+        input: true
+        pullup: true
+    update_interval: 1s
+    internal: true
+    internal_filter: 100us
+  - platform: template
+    name: "Fan 4 RPM"
+    id: fan4_rpm
+    unit_of_measurement: "RPM"
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: |-
+      const float ppr = id(fan4_ppr);
+      if (ppr < 1.0f) return 0.0f;
+      return id(fan4_tach_raw).state / ppr;
+
+number:
+  - platform: template
+    name: "Temperature data timeout"
+    id: fan_temp_timeout
+    unit_of_measurement: "s"
+    min_value: 5
+    max_value: 300
+    step: 1
+    initial_value: 15
+    restore_value: true
+    optimistic: true
+    set_action:
+      - lambda: id(temperature_timeout_s) = (int) x;
+  - platform: template
+    name: "Fan 1 Curve temperature low"
+    id: fan1_min_temp
+    unit_of_measurement: "°C"
+    min_value: 0
+    max_value: 90
+    step: 1
+    initial_value: 25
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 1 Curve temperature high"
+    id: fan1_max_temp
+    unit_of_measurement: "°C"
+    min_value: 1
+    max_value: 100
+    step: 1
+    initial_value: 50
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 1 Curve PWM low"
+    id: fan1_min_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 25
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 1 Curve PWM high"
+    id: fan1_max_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 1 No temperature failsafe PWM"
+    id: fan1_failsafe
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 1 Start boost PWM"
+    id: fan1_kick_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 1 Start boost duration"
+    id: fan1_kick_s
+    unit_of_measurement: "s"
+    min_value: 0
+    max_value: 10
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 1 Tach pulses per revolution"
+    id: fan1_ppr
+    unit_of_measurement: "pulses/rev"
+    min_value: 1
+    max_value: 8
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 2 Curve temperature low"
+    id: fan2_min_temp
+    unit_of_measurement: "°C"
+    min_value: 0
+    max_value: 90
+    step: 1
+    initial_value: 25
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 2 Curve temperature high"
+    id: fan2_max_temp
+    unit_of_measurement: "°C"
+    min_value: 1
+    max_value: 100
+    step: 1
+    initial_value: 50
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 2 Curve PWM low"
+    id: fan2_min_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 25
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 2 Curve PWM high"
+    id: fan2_max_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 2 No temperature failsafe PWM"
+    id: fan2_failsafe
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 2 Start boost PWM"
+    id: fan2_kick_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 2 Start boost duration"
+    id: fan2_kick_s
+    unit_of_measurement: "s"
+    min_value: 0
+    max_value: 10
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 2 Tach pulses per revolution"
+    id: fan2_ppr
+    unit_of_measurement: "pulses/rev"
+    min_value: 1
+    max_value: 8
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 3 Curve temperature low"
+    id: fan3_min_temp
+    unit_of_measurement: "°C"
+    min_value: 0
+    max_value: 90
+    step: 1
+    initial_value: 25
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 3 Curve temperature high"
+    id: fan3_max_temp
+    unit_of_measurement: "°C"
+    min_value: 1
+    max_value: 100
+    step: 1
+    initial_value: 50
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 3 Curve PWM low"
+    id: fan3_min_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 25
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 3 Curve PWM high"
+    id: fan3_max_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 3 No temperature failsafe PWM"
+    id: fan3_failsafe
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 3 Start boost PWM"
+    id: fan3_kick_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 3 Start boost duration"
+    id: fan3_kick_s
+    unit_of_measurement: "s"
+    min_value: 0
+    max_value: 10
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 3 Tach pulses per revolution"
+    id: fan3_ppr
+    unit_of_measurement: "pulses/rev"
+    min_value: 1
+    max_value: 8
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 4 Curve temperature low"
+    id: fan4_min_temp
+    unit_of_measurement: "°C"
+    min_value: 0
+    max_value: 90
+    step: 1
+    initial_value: 25
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 4 Curve temperature high"
+    id: fan4_max_temp
+    unit_of_measurement: "°C"
+    min_value: 1
+    max_value: 100
+    step: 1
+    initial_value: 50
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 4 Curve PWM low"
+    id: fan4_min_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 25
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 4 Curve PWM high"
+    id: fan4_max_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 4 No temperature failsafe PWM"
+    id: fan4_failsafe
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 4 Start boost PWM"
+    id: fan4_kick_pwm
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 4 Start boost duration"
+    id: fan4_kick_s
+    unit_of_measurement: "s"
+    min_value: 0
+    max_value: 10
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: "Fan 4 Tach pulses per revolution"
+    id: fan4_ppr
+    unit_of_measurement: "pulses/rev"
+    min_value: 1
+    max_value: 8
+    step: 1
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+
+switch:
+  - platform: template
+    name: "Fan 1 enabled"
+    id: fan1_enabled
+    restore_mode: RESTORE_DEFAULT_OFF
+    optimistic: true
+    turn_on_action:
+      - lambda: |-
+          id(fan1_kick_until) = millis() + (uint32_t)(id(fan1_kick_s).state * 1000.0f);
+    turn_off_action:
+      - output.set_level:
+          id: fan1_pwm
+          level: 0%
+      - lambda: id(fan1_applied) = 0.0f;
+  - platform: template
+    name: "Fan 2 enabled"
+    id: fan2_enabled
+    restore_mode: RESTORE_DEFAULT_OFF
+    optimistic: true
+    turn_on_action:
+      - lambda: |-
+          id(fan2_kick_until) = millis() + (uint32_t)(id(fan2_kick_s).state * 1000.0f);
+    turn_off_action:
+      - output.set_level:
+          id: fan2_pwm
+          level: 0%
+      - lambda: id(fan2_applied) = 0.0f;
+  - platform: template
+    name: "Fan 3 enabled"
+    id: fan3_enabled
+    restore_mode: RESTORE_DEFAULT_OFF
+    optimistic: true
+    turn_on_action:
+      - lambda: |-
+          id(fan3_kick_until) = millis() + (uint32_t)(id(fan3_kick_s).state * 1000.0f);
+    turn_off_action:
+      - output.set_level:
+          id: fan3_pwm
+          level: 0%
+      - lambda: id(fan3_applied) = 0.0f;
+  - platform: template
+    name: "Fan 4 enabled"
+    id: fan4_enabled
+    restore_mode: RESTORE_DEFAULT_OFF
+    optimistic: true
+    turn_on_action:
+      - lambda: |-
+          id(fan4_kick_until) = millis() + (uint32_t)(id(fan4_kick_s).state * 1000.0f);
+    turn_off_action:
+      - output.set_level:
+          id: fan4_pwm
+          level: 0%
+      - lambda: id(fan4_applied) = 0.0f;
+
+interval:
+  - interval: 250ms
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          const bool temperatures_fresh = id(valid_disk_count) > 0 &&
+              id(last_usb_data_ms) != 0 &&
+              (uint32_t)(now - id(last_usb_data_ms)) <= (uint32_t)id(temperature_timeout_s) * 1000UL;
+          const float temp = id(avg_disk_temp);
+          if (id(fan1_enabled).state) {
+            float target = id(fan1_failsafe).state;
+            if (temperatures_fresh) {
+              const float t0 = id(fan1_min_temp).state;
+              const float t1 = id(fan1_max_temp).state;
+              const float d0 = id(fan1_min_pwm).state;
+              const float d1 = id(fan1_max_pwm).state;
+              if (t1 <= t0) {
+                target = temp >= t0 ? d1 : d0;
+              } else if (temp <= t0) {
+                target = d0;
+              } else if (temp >= t1) {
+                target = d1;
+              } else {
+                target = d0 + (d1 - d0) * (temp - t0) / (t1 - t0);
+              }
+            }
+            if (now < id(fan1_kick_until)) target = fmaxf(target, id(fan1_kick_pwm).state);
+            target = fmaxf(0.0f, fminf(100.0f, target));
+            // Raise speed immediately; delay reductions by 8 seconds to avoid hunting.
+            if (target >= id(fan1_applied)) {
+              id(fan1_applied) = target;
+              id(fan1_pending) = target;
+              id(fan1_pending_since) = now;
+            } else {
+              if (fabsf(target - id(fan1_pending)) > 1.0f) {
+                id(fan1_pending) = target;
+                id(fan1_pending_since) = now;
+              }
+              if ((uint32_t)(now - id(fan1_pending_since)) >= 8000UL) {
+                id(fan1_applied) = target;
+              }
+            }
+            id(fan1_pwm).set_level(id(fan1_applied) / 100.0f);
+          } else {
+            id(fan1_applied) = 0.0f;
+            id(fan1_pwm).set_level(0.0f);
+          }
+          if (id(fan2_enabled).state) {
+            float target = id(fan2_failsafe).state;
+            if (temperatures_fresh) {
+              const float t0 = id(fan2_min_temp).state;
+              const float t1 = id(fan2_max_temp).state;
+              const float d0 = id(fan2_min_pwm).state;
+              const float d1 = id(fan2_max_pwm).state;
+              if (t1 <= t0) {
+                target = temp >= t0 ? d1 : d0;
+              } else if (temp <= t0) {
+                target = d0;
+              } else if (temp >= t1) {
+                target = d1;
+              } else {
+                target = d0 + (d1 - d0) * (temp - t0) / (t1 - t0);
+              }
+            }
+            if (now < id(fan2_kick_until)) target = fmaxf(target, id(fan2_kick_pwm).state);
+            target = fmaxf(0.0f, fminf(100.0f, target));
+            // Raise speed immediately; delay reductions by 8 seconds to avoid hunting.
+            if (target >= id(fan2_applied)) {
+              id(fan2_applied) = target;
+              id(fan2_pending) = target;
+              id(fan2_pending_since) = now;
+            } else {
+              if (fabsf(target - id(fan2_pending)) > 1.0f) {
+                id(fan2_pending) = target;
+                id(fan2_pending_since) = now;
+              }
+              if ((uint32_t)(now - id(fan2_pending_since)) >= 8000UL) {
+                id(fan2_applied) = target;
+              }
+            }
+            id(fan2_pwm).set_level(id(fan2_applied) / 100.0f);
+          } else {
+            id(fan2_applied) = 0.0f;
+            id(fan2_pwm).set_level(0.0f);
+          }
+          if (id(fan3_enabled).state) {
+            float target = id(fan3_failsafe).state;
+            if (temperatures_fresh) {
+              const float t0 = id(fan3_min_temp).state;
+              const float t1 = id(fan3_max_temp).state;
+              const float d0 = id(fan3_min_pwm).state;
+              const float d1 = id(fan3_max_pwm).state;
+              if (t1 <= t0) {
+                target = temp >= t0 ? d1 : d0;
+              } else if (temp <= t0) {
+                target = d0;
+              } else if (temp >= t1) {
+                target = d1;
+              } else {
+                target = d0 + (d1 - d0) * (temp - t0) / (t1 - t0);
+              }
+            }
+            if (now < id(fan3_kick_until)) target = fmaxf(target, id(fan3_kick_pwm).state);
+            target = fmaxf(0.0f, fminf(100.0f, target));
+            // Raise speed immediately; delay reductions by 8 seconds to avoid hunting.
+            if (target >= id(fan3_applied)) {
+              id(fan3_applied) = target;
+              id(fan3_pending) = target;
+              id(fan3_pending_since) = now;
+            } else {
+              if (fabsf(target - id(fan3_pending)) > 1.0f) {
+                id(fan3_pending) = target;
+                id(fan3_pending_since) = now;
+              }
+              if ((uint32_t)(now - id(fan3_pending_since)) >= 8000UL) {
+                id(fan3_applied) = target;
+              }
+            }
+            id(fan3_pwm).set_level(id(fan3_applied) / 100.0f);
+          } else {
+            id(fan3_applied) = 0.0f;
+            id(fan3_pwm).set_level(0.0f);
+          }
+          if (id(fan4_enabled).state) {
+            float target = id(fan4_failsafe).state;
+            if (temperatures_fresh) {
+              const float t0 = id(fan4_min_temp).state;
+              const float t1 = id(fan4_max_temp).state;
+              const float d0 = id(fan4_min_pwm).state;
+              const float d1 = id(fan4_max_pwm).state;
+              if (t1 <= t0) {
+                target = temp >= t0 ? d1 : d0;
+              } else if (temp <= t0) {
+                target = d0;
+              } else if (temp >= t1) {
+                target = d1;
+              } else {
+                target = d0 + (d1 - d0) * (temp - t0) / (t1 - t0);
+              }
+            }
+            if (now < id(fan4_kick_until)) target = fmaxf(target, id(fan4_kick_pwm).state);
+            target = fmaxf(0.0f, fminf(100.0f, target));
+            // Raise speed immediately; delay reductions by 8 seconds to avoid hunting.
+            if (target >= id(fan4_applied)) {
+              id(fan4_applied) = target;
+              id(fan4_pending) = target;
+              id(fan4_pending_since) = now;
+            } else {
+              if (fabsf(target - id(fan4_pending)) > 1.0f) {
+                id(fan4_pending) = target;
+                id(fan4_pending_since) = now;
+              }
+              if ((uint32_t)(now - id(fan4_pending_since)) >= 8000UL) {
+                id(fan4_applied) = target;
+              }
+            }
+            id(fan4_pwm).set_level(id(fan4_applied) / 100.0f);
+          } else {
+            id(fan4_applied) = 0.0f;
+            id(fan4_pwm).set_level(0.0f);
+          }
