@@ -85,7 +85,8 @@ ota:
 # ESPHome сама загружает пакет с веб-интерфейсом и disk_monitor.js из GitHub.
 # JS встраивается в прошивку; при работе устройства интернет не нужен.
 packages:
-  disk_monitor_web: github://PANik29/syno_disk_temp_monitor_client/web-ui.yaml@main
+  disk_monitor_web: github://PANik29/syno_disk_temp_monitor_client/web-ui.yaml@feature/fan-control
+  fan_control: github://PANik29/syno_disk_temp_monitor_client/fan-control.yaml@feature/fan-control
 
 text_sensor:
   - platform: template
@@ -168,6 +169,13 @@ interval:
               }
 
               if (count > 0) {
+                float sum_temp = 0.0f;
+                for (JsonObject clean_disk : clean_disks) {
+                  sum_temp += clean_disk["temp"].as<float>();
+                }
+                id(avg_disk_temp) = sum_temp / count;
+                id(valid_disk_count) = count;
+                id(last_usb_data_ms) = millis();
                 std::string json_out;
                 serializeJson(clean_doc, json_out);
                 id(disk_json).publish_state(json_out);
