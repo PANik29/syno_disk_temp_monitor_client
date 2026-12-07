@@ -12,8 +12,7 @@ function averageFor(fan){const selected=fan.sources||[];if(!selected.length)retu
 const selectedPoints={};
 function chartFor(fan,index){
  const points=fan.curve||[];
- const minT=Math.max(-20,Math.floor(Math.min(20,...points.map(p=>Number(p.temp)))/10)*10);
- const maxT=Math.min(150,Math.ceil(Math.max(80,...points.map(p=>Number(p.temp)))/10)*10);
+ const minT=20,maxT=100;
  const left=48,right=548,top=22,bottom=258;
  const x=t=>left+(Number(t)-minT)/(maxT-minT||1)*(right-left);
  const y=p=>bottom-Number(p)/100*(bottom-top);
@@ -25,7 +24,7 @@ function chartFor(fan,index){
   svg+='<polyline class="curve-line" data-curve-line points="'+points.map(p=>x(p.temp)+','+y(p.pwm)).join(' ')+'"/>';
   points.forEach((p,i)=>{svg+='<circle class="curve-point '+(selectedPoints[index]===i?'selected':'')+'" data-curve-point="'+i+'" cx="'+x(p.temp)+'" cy="'+y(p.pwm)+'" r="7"/>';});
  }
- return svg+'</svg><div class="curve-toolbar"><span class="curve-hint">Перетащите точку, чтобы изменить температуру и PWM. Нажмите на линию, чтобы добавить точку.</span><div class="curve-actions"><button type="button" data-add-point '+(points.length>=12?'disabled':'')+'>＋ Точка</button><button type="button" data-remove-point '+(points.length<=2?'disabled':'')+'>Удалить точку</button></div></div><div class="point-editor" data-point-editor><span class="point-editor-title">Выбранная точка</span><label>Температура <input type="number" step="0.5" min="-20" max="150" data-selected-temp></label><label>Скорость PWM <input type="number" step="1" min="0" max="100" data-selected-pwm></label></div>';
+ return svg+'</svg><div class="curve-toolbar"><span class="curve-hint">Перетащите точку, чтобы изменить температуру и PWM. Нажмите на линию, чтобы добавить точку.</span><div class="curve-actions"><button type="button" data-add-point '+(points.length>=12?'disabled':'')+'>＋ Точка</button><button type="button" data-remove-point '+(points.length<=2?'disabled':'')+'>Удалить точку</button></div></div><div class="point-editor" data-point-editor><span class="point-editor-title">Выбранная точка</span><label>Температура <input type="number" step="0.5" min="-20" max="150" data-selected-temp min="20" max="100"></label><label>Скорость PWM <input type="number" step="1" min="0" max="100" data-selected-pwm></label></div>';
 }
 function sourceOptionsFor(fan){
  const disks=state?.disks||[],ids=[...new Set([...disks.map(d=>d.id),...(fan.sources||[])])];
@@ -55,8 +54,7 @@ function bindFanEvents(){
    if(!chart)return;
    const circles=chart.querySelectorAll('[data-curve-point]');
    const vb=chart.viewBox.baseVal,left=48,right=548,top=22,bottom=258;
-   const minT=Math.max(-20,Math.floor(Math.min(20,...pts.map(p=>Number(p.temp)))/10)*10);
-   const maxT=Math.min(150,Math.ceil(Math.max(80,...pts.map(p=>Number(p.temp)))/10)*10);
+   const minT=20,maxT=100;
    const x=t=>left+(Number(t)-minT)/(maxT-minT||1)*(right-left),y=p=>bottom-Number(p)/100*(bottom-top);
    circles.forEach((c,i)=>{c.setAttribute('cx',x(pts[i].temp));c.setAttribute('cy',y(pts[i].pwm));c.classList.toggle('selected',selectedPoints[index]===i);});
    const line=chart.querySelector('[data-curve-line]');if(line)line.setAttribute('points',pts.map(p=>x(p.temp)+','+y(p.pwm)).join(' '));
@@ -72,7 +70,7 @@ function bindFanEvents(){
    const i=selectedPoints[index];if(i===undefined||!Number.isFinite(value))return;
    const pts=fan.curve;
    if(key==='temp'){
-    const low=i===0?-20:Number(pts[i-1].temp)+0.5,high=i===pts.length-1?150:Number(pts[i+1].temp)-0.5;
+    const low=i===0?20:Number(pts[i-1].temp)+0.5,high=i===pts.length-1?100:Number(pts[i+1].temp)-0.5;
     pts[i].temp=Number(clamp(value,low,high).toFixed(1));
    }else pts[i].pwm=Math.round(clamp(value,0,100));
    settingsDirty=true;redraw();
@@ -97,7 +95,7 @@ function bindFanEvents(){
     const q=coords(e),pts=fan.curve,left=48,right=548,top=22,bottom=258;
     const minT=Math.max(-20,Math.floor(Math.min(20,...pts.map(p=>Number(p.temp)))/10)*10),maxT=Math.min(150,Math.ceil(Math.max(80,...pts.map(p=>Number(p.temp)))/10)*10);
     let temp=minT+(q.x-left)/(right-left)*(maxT-minT),pwm=(bottom-q.y)/(bottom-top)*100;
-    const i=dragIndex,low=i===0?-20:Number(pts[i-1].temp)+0.5,high=i===pts.length-1?150:Number(pts[i+1].temp)-0.5;
+    const i=dragIndex,low=i===0?20:Number(pts[i-1].temp)+0.5,high=i===pts.length-1?100:Number(pts[i+1].temp)-0.5;
     pts[i].temp=Number(clamp(temp,low,high).toFixed(1));pts[i].pwm=Math.round(clamp(pwm,0,100));
     settingsDirty=true;redraw();
    };
@@ -107,7 +105,7 @@ function bindFanEvents(){
     else if(e.target.closest('[data-curve-chart]')&&fan.curve.length<12){
      const q=coords(e),pts=fan.curve,left=48,right=548,top=22,bottom=258;
      const minT=Math.max(-20,Math.floor(Math.min(20,...pts.map(p=>Number(p.temp)))/10)*10),maxT=Math.min(150,Math.ceil(Math.max(80,...pts.map(p=>Number(p.temp)))/10)*10);
-     const temp=clamp(minT+(q.x-left)/(right-left)*(maxT-minT),-20,150),pwm=clamp((bottom-q.y)/(bottom-top)*100,0,100);
+     const temp=clamp(minT+(q.x-left)/(right-left)*(maxT-minT),20,100),pwm=clamp((bottom-q.y)/(bottom-top)*100,0,100);
      const nearest=pts.reduce((best,p,i)=>Math.abs(Number(p.temp)-temp)<Math.abs(Number(pts[best].temp)-temp)?i:best,0);
      if(pts.length<12&&Math.abs(Number(pts[nearest].temp)-temp)>1){pts.push({temp:Number(temp.toFixed(1)),pwm:Math.round(pwm)});pts.sort((a,b)=>a.temp-b.temp);selectedPoints[index]=pts.findIndex(p=>p.temp===Number(temp.toFixed(1)));settingsDirty=true;renderFanCards();}
     }
