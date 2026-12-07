@@ -18,12 +18,17 @@ function chartFor(fan){
  if(points.length){svg+='<polyline class="curve" points="'+points.map(p=>x(p.temp)+','+y(p.pwm)).join(' ')+'"/>';points.forEach(p=>{svg+='<circle class="point" cx="'+x(p.temp)+'" cy="'+y(p.pwm)+'" r="3.5"/>';});}
  return svg+'</svg>';
 }
+function sourceOptionsFor(fan){
+ const disks=state?.disks||[],ids=[...new Set([...disks.map(d=>d.id),...(fan.sources||[])])];
+ if(!ids.length)return '<div class="empty">Ожидание температур от USB</div>';
+ return ids.map(id=>{const disk=disks.find(d=>d.id===id),checked=(fan.sources||[]).includes(id);return '<label class="source"><input type="checkbox" data-source="'+esc(id)+'" '+(checked?'checked':'')+'> <span>'+esc(id)+'</span><span class="source-temp">'+(disk?Number(disk.temp).toFixed(1)+' °C':'нет данных')+'</span></label>';}).join('');
+}
 function renderFanCards(){
  if(!config)return;
  const disks=state?.disks||[];
  $('#fans').innerHTML=config.fans.map((fan,index)=>{
   const average=averageFor(fan);
-  const sources=disks.length?disks.map(d=>'<label class="source"><input type="checkbox" data-source="'+esc(d.id)+'" '+((fan.sources||[]).includes(d.id)?'checked':'')+'> <span>'+esc(d.id)+'</span><span class="source-temp">'+Number(d.temp).toFixed(1)+' °C</span></label>').join(''):'<div class="empty">Ожидание температур от USB</div>';
+  const sources=sourceOptionsFor(fan);
   const rows=(fan.curve||[]).map((point,j)=>'<tr><td><input type="number" step="0.5" min="-20" max="150" data-point="'+j+'" data-key="temp" value="'+Number(point.temp)+'"></td><td><input type="number" min="0" max="100" data-point="'+j+'" data-key="pwm" value="'+Number(point.pwm)+'"></td><td><button type="button" data-delete-point="'+j+'" '+(fan.curve.length<=2?'disabled':'')+'>Удалить</button></td></tr>').join('');
   return '<article class="fan-card" data-fan="'+index+'"><h2 class="fan-title">Вентилятор '+(index+1)+' — <input class="fan-name" type="text" data-field="name" aria-label="Название вентилятора" value="'+esc(fan.name||('Вентилятор '+(index+1)))+'"></h2><div class="metrics"><div><div class="metric-line"><span class="metric-label">PWM</span><strong class="metric-value" data-live="pwm">—</strong></div><div class="metric-line"><span class="metric-label">Обороты</span><strong class="metric-value" data-live="rpm">—</strong></div></div><div><div class="metric-line"><span class="metric-label">Состояние</span><strong class="metric-value" data-live="status">—</strong></div><div class="metric-line"><span class="metric-label">Температура</span><strong class="metric-value" data-live="temp">—</strong></div></div></div><section class="section"><h3 class="section-title">Источники температуры</h3><p class="section-help">Выбрать датчики, участвующие в расчёте средней температуры</p><div class="sources">'+sources+'</div><div class="average"><span>Средняя температура</span><span class="average-value '+(average===null?'invalid':'')+'" data-average>'+(average===null?'—':average.toFixed(1)+' °C')+'</span></div></section><section class="section curve-section"><h3 class="section-title">Кривая охлаждения</h3><p class="section-help">Зависимость температуры от скорости вентилятора</p>'+chartFor(fan)+'<table class="curve-editor"><thead><tr><th>Температура, °C</th><th>PWM, %</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><div class="actions"><button type="button" data-add-point '+(fan.curve.length>=12?'disabled':'')+'>Добавить точку</button></div></section><label class="fan-enabled"><input type="checkbox" data-field="enabled" '+(fan.enabled?'checked':'')+'> Вентилятор включён</label></article>';
  }).join('');
@@ -78,7 +83,7 @@ async function refresh(){
      if(sourceBox&&sourceBox.dataset.signature!==ids){
       sourceBox.dataset.signature=ids;
       const selected=config.fans[index].sources||[];
-      sourceBox.innerHTML=state.disks?.length?state.disks.map(d=>'<label class="source"><input type="checkbox" data-source="'+esc(d.id)+'" '+(selected.includes(d.id)?'checked':'')+'> <span>'+esc(d.id)+'</span><span class="source-temp">'+Number(d.temp).toFixed(1)+' °C</span></label>').join(''):'<div class="empty">Ожидание температур от USB</div>';
+      sourceBox.innerHTML=sourceOptionsFor(config.fans[index]);
       sourceBox.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{const id=el.dataset.source,src=config.fans[index].sources||[];config.fans[index].sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);settingsDirty=true;updateLiveValues();}));
      }else if(sourceBox){sourceBox.querySelectorAll('.source').forEach(label=>{const id=$('[data-source]',label)?.dataset.source,disk=state.disks?.find(d=>d.id===id),temp=$('.source-temp',label);if(temp&&disk)temp.textContent=Number(disk.temp).toFixed(1)+' °C';});}
     });
