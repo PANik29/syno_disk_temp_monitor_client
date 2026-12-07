@@ -108,7 +108,7 @@ interval:
             for (int i = 0; i < len; i++) {
               const char c = (char) data[i];
 
-              if (c != '\\n') {
+              if (c != '\n') {
                 if (id(rx_line).size() < 2048) {
                   id(rx_line) += c;
                 } else {
@@ -121,7 +121,7 @@ interval:
               std::string line = id(rx_line);
               id(rx_line).clear();
 
-              if (!line.empty() && line.back() == '\\r') {
+              if (!line.empty() && line.back() == '\r') {
                 line.pop_back();
               }
               if (line.empty()) {
@@ -148,7 +148,7 @@ interval:
 
               for (JsonObject disk : disks) {
                 const char *disk_id = disk["id"] | (const char *) nullptr;
-                if (disk_id == nullptr || disk_id[0] == '\\0' ||
+                if (disk_id == nullptr || disk_id[0] == '\0' ||
                     (!disk["temp"].is<float>() && !disk["temp"].is<int>())) {
                   continue;
                 }
