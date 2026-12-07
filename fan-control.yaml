@@ -16,10 +16,6 @@ globals:
   - id: last_usb_data_ms
     type: uint32_t
     initial_value: "0"
-  - id: temperature_timeout_s
-    type: int
-    restore_value: yes
-    initial_value: "15"
   - id: fan1_kick_until
     type: uint32_t
     initial_value: "0"
@@ -180,8 +176,6 @@ number:
     initial_value: 15
     restore_value: true
     optimistic: true
-    set_action:
-      - lambda: id(temperature_timeout_s) = (int) x;
   - platform: template
     name: "Fan 1 Curve temperature low"
     id: fan1_min_temp
@@ -610,7 +604,7 @@ interval:
           const uint32_t now = millis();
           const bool temperatures_fresh = id(valid_disk_count) > 0 &&
               id(last_usb_data_ms) != 0 &&
-              (uint32_t)(now - id(last_usb_data_ms)) <= (uint32_t)id(temperature_timeout_s) * 1000UL;
+              (uint32_t)(now - id(last_usb_data_ms)) <= (uint32_t)id(fan_temp_timeout).state * 1000UL;
           const float temp = id(avg_disk_temp);
           if (id(fan1_enabled).state) {
             float target = id(fan1_failsafe).state;
