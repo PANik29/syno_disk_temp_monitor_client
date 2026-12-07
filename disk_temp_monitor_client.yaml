@@ -27,9 +27,27 @@ esphome:
             id(usb_ready) = true;
           }
 
+# Распиновка по умолчанию для ESP32-C3 SuperMini.
+# GPIO18/19 оставлены USB Serial/JTAG; GPIO8/9 не используются (LED/BOOT на многих ревизиях).
+# GPIO4-7 совмещены с JTAG: использовать как GPIO можно, если внешний JTAG не нужен.
+# PWM подключать к управляющему входу вентилятора через подходящий транзистор/MOSFET,
+# а не питать вентилятор непосредственно от GPIO. Для 4-pin PWM вентилятора
+# нужна схема с открытым коллектором/стоком согласно спецификации вентилятора.
+# TACH обычно имеет выход open-collector: нужен подтягивающий резистор к 3.3 В.
+# Раскладка фиксированная на уровне платы; отдельные каналы будут включаться в веб-интерфейсе.
+substitutions:
+  fan1_pwm_pin: GPIO0
+  fan1_tach_pin: GPIO5
+  fan2_pwm_pin: GPIO1
+  fan2_tach_pin: GPIO6
+  fan3_pwm_pin: GPIO3
+  fan3_tach_pin: GPIO7
+  fan4_pwm_pin: GPIO4
+  fan4_tach_pin: GPIO10
+
 esp32:
-  board: esp32-s3-devkitc1-n8r8
-  variant: ESP32S3
+  board: esp32-c3-devkitm-1
+  variant: ESP32C3
   framework:
     type: esp-idf
     sdkconfig_options:
