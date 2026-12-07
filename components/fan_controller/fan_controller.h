@@ -9,9 +9,6 @@
 #include <cstdio>
 #include <esphome/core/hal.h>
 #include "esphome/core/component.h"
-
-namespace fan_controller {
-
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "esp_http_server.h"
@@ -20,11 +17,13 @@ namespace fan_controller {
 #include "nvs.h"
 #include "nvs_flash.h"
 
+namespace fan_controller {
+
 class FanController : public esphome::Component {
  public:
   static constexpr int FAN_COUNT = 4;
-  static constexpr int PWM_PINS[FAN_COUNT] = {4, 5, 6, 7};
-  static constexpr int TACH_PINS[FAN_COUNT] = {8, 9, 10, 11};
+  static constexpr int PWM_PINS[FAN_COUNT] = {0, 1, 3, 4};
+  static constexpr int TACH_PINS[FAN_COUNT] = {5, 6, 7, 10};
   static constexpr uint32_t PWM_FREQUENCY = 25000;
   static constexpr uint32_t PWM_MAX_DUTY = 1023;
   static constexpr uint32_t USB_TIMEOUT_MS = 15000;
