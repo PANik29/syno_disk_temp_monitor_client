@@ -3,7 +3,7 @@ style.textContent=":root{color-scheme:dark;font-family:Arial,sans-serif;backgrou
 document.head.appendChild(style);
 document.body.innerHTML='<main class="monitor"><header><h1>Synology Disk Monitor · Fan Control</h1><span id="connection" class="status">Подключение…</span></header><div class="tabs"><button class="tab active" data-tab="monitor">Мониторинг</button><button class="tab" data-tab="settings">Настройки</button></div><section id="monitor-view"><div class="panel"><h2>Температуры дисков</h2><div id="disk-grid" class="grid"><div class="muted">Ожидание данных…</div></div></div><div id="fan-status" class="grid"></div></section><section id="settings-view" class="hidden"><div id="fan-settings"></div><div class="actions"><button id="save-all" class="primary">Сохранить настройки</button><span id="save-status" class="muted"></span></div></section><div class="foot">Настройки хранятся во внутренней памяти ESP32</div></main>';
 const API=location.protocol+'//'+location.hostname+':8788/api';
-let config=null,state=null;
+let config=null,state=null,settingsDirty=false,diskSignature="";
 const $=(s,r=document)=>r.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,options={}){const r=await fetch(API+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});if(!r.ok)throw new Error(await r.text()||r.statusText);return r.json();}
@@ -40,10 +40,10 @@ async function saveConfig(){
  try{
   config.fans.forEach(f=>f.curve.sort((a,b)=>Number(a.temp)-Number(b.temp)));
   for(const f of config.fans){if(f.curve.length<2||f.curve.length>12)throw new Error('Для каждого вентилятора нужно 2–12 точек');for(let i=1;i<f.curve.length;i++)if(Number(f.curve[i].temp)<=Number(f.curve[i-1].temp))throw new Error('Температуры точек должны возрастать');if(f.min_pwm>f.max_pwm)throw new Error('Минимальный PWM выше максимального');}
-  await api('/config',{method:'POST',body:JSON.stringify(config)});out.textContent='Сохранено в ESP32';
+  await api('/config',{method:'POST',body:JSON.stringify(config)});settingsDirty=false;out.textContent='Сохранено в ESP32';
  }catch(e){out.textContent='Ошибка: '+e.message;}
 }
 $('#save-all').addEventListener('click',saveConfig);
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));$('#monitor-view').classList.toggle('hidden',t.dataset.tab!=='monitor');$('#settings-view').classList.toggle('hidden',t.dataset.tab!=='settings');}));
-async function refresh(){try{state=await api('/state');drawMonitor();if(!config){config=await api('/config');renderSettings();}}catch(e){const c=$('#connection');c.textContent='Нет связи с ESP32';c.className='status bad';}}
+async function refresh(){try{state=await api('/state');drawMonitor();const signature=(state.disks||[]).map(d=>d.id).sort().join('|');if(!config){config=await api('/config');diskSignature=signature;renderSettings();}else if(signature!==diskSignature&&!settingsDirty){diskSignature=signature;renderSettings();}}catch(e){const c=$('#connection');c.textContent='Нет связи с ESP32';c.className='status bad';}}
 refresh();setInterval(refresh,1000);
