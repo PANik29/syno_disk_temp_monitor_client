@@ -6,6 +6,8 @@
 #include <vector>
 #include <algorithm>
 #include <cstring>
+#include <cstdio>
+#include <esphome/core/hal.h>
 
 #include "driver/gpio.h"
 #include "driver/ledc.h"
@@ -120,7 +122,8 @@ class FanController {
       }
 
       int target = safe ? (int)(fan["failsafe_pwm"] | 100) : curvePwm_(fan, temperature);
-      if (!safe && (fan["mode"] | "auto") == std::string("manual")) {
+      const char *mode = fan["mode"] | "auto";
+      if (!safe && strcmp(mode, "manual") == 0) {
         target = fan["manual_pwm"] | target;
       }
       const int min_pwm = fan["min_pwm"] | 0;
@@ -160,7 +163,9 @@ class FanController {
     JsonArray fans = root["fans"].to<JsonArray>();
     for (int i = 0; i < FAN_COUNT; ++i) {
       JsonObject fan = fans.add<JsonObject>();
-      fan["name"] = String("Fan ") + String(i + 1);
+      char name[16];
+      snprintf(name, sizeof(name), "Fan %d", i + 1);
+      fan["name"] = name;
       fan["enabled"] = i < 2;
       fan["mode"] = "auto";
       fan["min_pwm"] = 20;
@@ -168,7 +173,7 @@ class FanController {
       fan["failsafe_pwm"] = 100;
       fan["manual_pwm"] = 50;
       fan["ppr"] = 2;
-      fan["invert_pwm"] = true;
+      fan["invert_pwm"] = false;
       fan["sources"].to<JsonArray>();
       JsonArray curve = fan["curve"].to<JsonArray>();
       addPoint_(curve, 30, 25);
