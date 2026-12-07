@@ -6,13 +6,11 @@ esphome:
     - <driver/usb_serial_jtag.h>
     - <ArduinoJson.h>
     - <cmath>
-    - fan_controller.h
 
   on_boot:
     priority: -100
     then:
       - lambda: |-
-          fan_controller.begin();
           if (!usb_serial_jtag_is_driver_installed()) {
             usb_serial_jtag_driver_config_t cfg = {};
             cfg.tx_buffer_size = 512;
@@ -82,12 +80,17 @@ text_sensor:
     id: disk_json
     update_interval: never
 
-interval:
-  - interval: 1s
-    then:
-      - lambda: |-
-          fan_controller.tick();
+external_components:
+  - source:
+      type: git
+      url: https://github.com/PANik29/syno_disk_temp_monitor_client
+      ref: feature/fan-control
+    components: [fan_controller]
 
+fan_controller:
+  id: fan_controller
+
+interval:
   - interval: 50ms
     then:
       - lambda: |-
@@ -165,7 +168,7 @@ interval:
                 std::string json_out;
                 serializeJson(clean_doc, json_out);
                 id(disk_json).publish_state(json_out);
-                fan_controller.updateTemperatures(json_out);
+                id(fan_controller).updateTemperatures(json_out);
                 ESP_LOGI("usb", "Valid JSON received: %d disk(s)", count);
               } else {
                 ESP_LOGW("usb", "JSON disks array contains no valid temperatures");
