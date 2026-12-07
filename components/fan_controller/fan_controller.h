@@ -405,7 +405,8 @@ class FanController : public esphome::Component {
     cors_(req);
     FanController *self = static_cast<FanController *>(req->user_ctx);
     if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(100)) != pdTRUE) {
-      httpd_resp_send_err(req, HTTPD_503_SERVICE_UNAVAILABLE, "Controller busy");
+      httpd_resp_set_status(req, "503 Service Unavailable");
+      httpd_resp_sendstr(req, "Controller busy");
       return ESP_FAIL;
     }
     std::string output;
@@ -447,7 +448,8 @@ class FanController : public esphome::Component {
         return ESP_FAIL;
       }
       float previous_temp = -1000.0f;
-      for (JsonObject point : fan["curve"].as<JsonArray>()) {
+      JsonArray curve = fan["curve"].as<JsonArray>();
+      for (JsonObject point : curve) {
         float t = point["temp"] | NAN;
         int p = point["pwm"] | -1;
         if (!std::isfinite(t) || t < -20 || t > 150 || t <= previous_temp || p < 0 || p > 100) {
@@ -471,7 +473,8 @@ class FanController : public esphome::Component {
       }
     }
     if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(500)) != pdTRUE) {
-      httpd_resp_send_err(req, HTTPD_503_SERVICE_UNAVAILABLE, "Controller busy");
+      httpd_resp_set_status(req, "503 Service Unavailable");
+      httpd_resp_sendstr(req, "Controller busy");
       return ESP_FAIL;
     }
     for (int i = 0; i < FAN_COUNT; ++i) {
