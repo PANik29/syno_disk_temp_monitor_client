@@ -71,7 +71,7 @@ function markSettingsChanged(delay=600){
 function bindFanEvents(){
  $('#fans').querySelectorAll('[data-fan]').forEach(card=>{
   const index=Number(card.dataset.fan),fan=config.fans[index];
-  card.querySelectorAll('[data-field]').forEach(el=>el.addEventListener('change',()=>{markSettingsChanged();fan[el.dataset.field]=el.type==='checkbox'?el.checked:el.value;}));
+  card.querySelectorAll('[data-field]').forEach(el=>el.addEventListener(el.type==='checkbox'?'change':'input',()=>{markSettingsChanged();fan[el.dataset.field]=el.type==='checkbox'?el.checked:el.value;}));
   card.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{markSettingsChanged();const id=el.dataset.source,src=fan.sources||[];fan.sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);updateLiveValues();}));
   const svg=card.querySelector('[data-curve-chart]');
   const editor=card.querySelector('[data-point-editor]');
