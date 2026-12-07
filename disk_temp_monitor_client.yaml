@@ -6,11 +6,13 @@ esphome:
     - <driver/usb_serial_jtag.h>
     - <ArduinoJson.h>
     - <cmath>
+    - fan_controller.h
 
   on_boot:
     priority: -100
     then:
       - lambda: |-
+          fan_controller.begin();
           if (!usb_serial_jtag_is_driver_installed()) {
             usb_serial_jtag_driver_config_t cfg = {};
             cfg.tx_buffer_size = 512;
@@ -27,24 +29,8 @@ esphome:
             id(usb_ready) = true;
           }
 
-# Распиновка по умолчанию для ESP32-C3 SuperMini.
-# GPIO18/19 оставлены USB Serial/JTAG; GPIO8/9 не используются (LED/BOOT на многих ревизиях).
-# GPIO4-7 совмещены с JTAG: использовать как GPIO можно, если внешний JTAG не нужен.
-# PWM подключать к управляющему входу вентилятора через подходящий транзистор/MOSFET,
-# а не питать вентилятор непосредственно от GPIO. Для 4-pin PWM вентилятора
-# нужна схема с открытым коллектором/стоком согласно спецификации вентилятора.
-# TACH обычно имеет выход open-collector: нужен подтягивающий резистор к 3.3 В.
-# Раскладка фиксированная на уровне платы; отдельные каналы будут включаться в веб-интерфейсе.
-substitutions:
-  fan1_pwm_pin: GPIO0
-  fan1_tach_pin: GPIO5
-  fan2_pwm_pin: GPIO1
-  fan2_tach_pin: GPIO6
-  fan3_pwm_pin: GPIO3
-  fan3_tach_pin: GPIO7
-  fan4_pwm_pin: GPIO4
-  fan4_tach_pin: GPIO10
-
+# GPIO mapping is defined in fan_controller.h for ESP32-C3 SuperMini.
+# PWM: GPIO0/1/3/4; TACH: GPIO5/6/7/10.
 esp32:
   board: esp32-c3-devkitm-1
   variant: ESP32C3
@@ -89,11 +75,6 @@ packages:
     files: [web-ui.yaml]
     ref: feature/fan-control
     refresh: 1min
-  fan_control:
-    url: https://github.com/PANik29/syno_disk_temp_monitor_client
-    files: [fan-control.yaml]
-    ref: feature/fan-control
-    refresh: 1min
 
 text_sensor:
   - platform: template
@@ -102,6 +83,11 @@ text_sensor:
     update_interval: never
 
 interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          fan_controller.tick();
+
   - interval: 50ms
     then:
       - lambda: |-
@@ -176,16 +162,10 @@ interval:
               }
 
               if (count > 0) {
-                float sum_temp = 0.0f;
-                for (JsonObject clean_disk : clean_disks) {
-                  sum_temp += clean_disk["temp"].as<float>();
-                }
-                id(avg_disk_temp) = sum_temp / count;
-                id(valid_disk_count) = count;
-                id(last_usb_data_ms) = millis();
                 std::string json_out;
                 serializeJson(clean_doc, json_out);
                 id(disk_json).publish_state(json_out);
+                fan_controller.updateTemperatures(json_out);
                 ESP_LOGI("usb", "Valid JSON received: %d disk(s)", count);
               } else {
                 ESP_LOGW("usb", "JSON disks array contains no valid temperatures");
