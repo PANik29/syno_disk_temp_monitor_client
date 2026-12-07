@@ -1,4 +1,4 @@
-name: ESPHome compile
+name: ESPHome compile # validates the current fan-control package
 
 on:
   push:
