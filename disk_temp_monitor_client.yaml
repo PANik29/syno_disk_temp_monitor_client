@@ -55,12 +55,13 @@ wifi:
 
 captive_portal:
 
-# Логи доступны по Wi-Fi через web_server /events и команду esphome logs.
-# API отключён: проект не создаёт сущности Home Assistant.
+# Не выводить ESPHome-логи в USB Serial/JTAG: этот интерфейс занят обменом JSON с Synology.
+# Логи передаются по Wi-Fi через Native API (команда: esphome logs).
 logger:
   level: DEBUG
   baud_rate: 0
-  hardware_uart: UART0
+
+api:
 
 ota:
   - platform: esphome
