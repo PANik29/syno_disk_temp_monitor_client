@@ -93,7 +93,7 @@ sensor:
         pullup: true
     update_interval: 1s
     internal: true
-    internal_filter: 100us
+    internal_filter: 10us
   - platform: template
     name: "Fan 1 RPM"
     id: fan1_rpm
@@ -113,7 +113,7 @@ sensor:
         pullup: true
     update_interval: 1s
     internal: true
-    internal_filter: 100us
+    internal_filter: 10us
   - platform: template
     name: "Fan 2 RPM"
     id: fan2_rpm
@@ -133,7 +133,7 @@ sensor:
         pullup: true
     update_interval: 1s
     internal: true
-    internal_filter: 100us
+    internal_filter: 10us
   - platform: template
     name: "Fan 3 RPM"
     id: fan3_rpm
@@ -153,7 +153,7 @@ sensor:
         pullup: true
     update_interval: 1s
     internal: true
-    internal_filter: 100us
+    internal_filter: 10us
   - platform: template
     name: "Fan 4 RPM"
     id: fan4_rpm
