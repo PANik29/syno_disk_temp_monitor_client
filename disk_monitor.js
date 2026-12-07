@@ -134,7 +134,7 @@ async function saveConfig(){
   for(const fan of config.fans){
    if(!Array.isArray(fan.curve)||fan.curve.length<2||fan.curve.length>12)throw new Error('Для каждого вентилятора нужно 2–12 точек');
    fan.curve.sort((a,b)=>Number(a.temp)-Number(b.temp));
-   for(let i=0;i<fan.curve.length;i++){const p=fan.curve[i];if(!Number.isFinite(Number(p.temp))||Number(p.temp)<-20||Number(p.temp)>150||!Number.isFinite(Number(p.pwm))||Number(p.pwm)<0||Number(p.pwm)>100)throw new Error('Проверь значения кривой');if(i&&Number(p.temp)<=Number(fan.curve[i-1].temp))throw new Error('Температуры точек должны возрастать');}
+   for(let i=0;i<fan.curve.length;i++){const p=fan.curve[i];if(!Number.isFinite(Number(p.temp))||Number(p.temp)<20||Number(p.temp)>100||!Number.isFinite(Number(p.pwm))||Number(p.pwm)<0||Number(p.pwm)>100)throw new Error('Температура должна быть 20–100 °C, PWM — 0–100 %');if(i&&Number(p.temp)<=Number(fan.curve[i-1].temp))throw new Error('Температуры точек должны возрастать');}
   }
   await api('/config',{method:'POST',body:JSON.stringify(config)});settingsDirty=false;status.textContent='Сохранено';renderFanCards();
  }catch(error){status.textContent='Ошибка: '+error.message;}
