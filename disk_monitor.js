@@ -1,5 +1,5 @@
 const style=document.createElement("style");
-style.textContent=":root{color-scheme:dark;font-family:Arial,sans-serif;background:#000;color:#eee}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:#eee}body{padding:18px 14px}#fan-app{max-width:760px;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}.topline h1{font-size:19px;font-weight:600;margin:0}.connection{font-size:12px;color:#999;white-space:nowrap}.connection.online{color:#27c878}.connection.offline{color:#e0a34d}.fan-card{border:1px solid #292929;border-radius:12px;padding:16px 14px;margin:0 0 16px;background:#050505}.fan-title{font-size:15px;font-weight:600;margin:0 0 16px}.fan-name{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid #444;outline:none;width:min(260px,65%);padding:2px 0}.metrics{display:block;margin-bottom:16px}.metric-label{display:block;color:#aaa;font-size:12px;margin-bottom:6px}.metric-value{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.metric-line{display:flex;justify-content:space-between;align-items:center;padding:5px 0}.metric-line .metric-label{margin:0}.section{border-top:1px solid #242424;padding-top:16px;margin-top:14px}.section-title{font-size:13px;font-weight:600;margin:0 0 8px}.section-help{font-size:11px;color:#888;margin:0 0 10px}.sources{display:grid;gap:7px}.source{display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;min-height:20px}.source input{width:15px;height:15px;margin:0;accent-color:#eee}.source-temp{margin-left:auto;color:#aaa;font-variant-numeric:tabular-nums}.average{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;font-weight:600}.average-value{font-size:15px;color:#20c878;font-variant-numeric:tabular-nums}.average-value.invalid{color:#999}.curve-section{margin-top:16px}.curve-chart{display:block;width:100%;height:auto;overflow:visible;margin:6px 0 8px}.curve-chart text{font-family:Arial,sans-serif;fill:#777;font-size:10px}.curve-chart .axis{stroke:#333;stroke-width:1}.curve-chart .curve{fill:none;stroke:#3978c6;stroke-width:2}.curve-chart .point{fill:#3978c6;stroke:#6e9bd7;stroke-width:1}.curve-editor{width:100%;border-collapse:collapse;margin-top:8px}.curve-editor th,.curve-editor td{border-bottom:1px solid #222;padding:7px 4px;font-size:12px;text-align:left}.curve-editor th{color:#999;font-weight:500}.curve-editor input{width:78px;max-width:100%;background:#101010;color:#eee;border:1px solid #393939;border-radius:5px;padding:6px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}button{background:#171717;color:#eee;border:1px solid #444;border-radius:6px;padding:7px 10px;font-size:12px;cursor:pointer}button:disabled{opacity:.35;cursor:default}.save-row{display:flex;align-items:center;gap:12px;margin:8px 0 18px}.save{background:#1d382b;border-color:#276442}.save-status{font-size:12px;color:#999}.empty{font-size:13px;color:#888;padding:12px 0}.fan-enabled{display:flex;align-items:center;gap:7px;color:#aaa;font-size:12px;margin-top:12px}.fan-enabled input{accent-color:#eee}@media(max-width:520px){body{padding:12px 9px}.fan-card{padding:14px 11px}.curve-editor input{width:68px}}";
+style.textContent=":root{color-scheme:dark;font-family:Arial,sans-serif;background:#000;color:#eee}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:#eee}body{padding:18px 14px}#fan-app{max-width:760px;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}.topline h1{font-size:19px;font-weight:600;margin:0}.connection{font-size:12px;color:#999;white-space:nowrap}.connection.online{color:#27c878}.connection.offline{color:#e0a34d}.fan-card{border:1px solid #292929;border-radius:12px;padding:16px 14px;margin:0 0 16px;background:#050505}.fan-title{font-size:15px;font-weight:600;margin:0 0 16px}.fan-name{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid #444;outline:none;width:min(260px,65%);padding:2px 0}.metrics{display:block;margin-bottom:16px}.metric-label{display:block;color:#aaa;font-size:12px;margin-bottom:6px}.metric-value{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.metric-line{display:flex;justify-content:space-between;align-items:center;padding:5px 0}.metric-line .metric-label{margin:0}.section{border-top:1px solid #242424;padding-top:16px;margin-top:14px}.section-title{font-size:13px;font-weight:600;margin:0 0 8px}.section-help{font-size:11px;color:#888;margin:0 0 10px}.sources{display:grid;gap:7px}.source{display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;min-height:20px}.source input{width:15px;height:15px;margin:0;accent-color:#eee}.source-temp{margin-left:auto;color:#aaa;font-variant-numeric:tabular-nums}.average{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;font-weight:600}.average-value{font-size:15px;color:#20c878;font-variant-numeric:tabular-nums}.average-value.invalid{color:#999}.curve-section{margin-top:16px}.curve-chart{display:block;width:100%;height:auto;overflow:visible;margin:6px 0 8px}.curve-chart text{font-family:Arial,sans-serif;fill:#777;font-size:10px}.curve-chart .axis{stroke:#333;stroke-width:1}.curve-chart .curve{fill:none;stroke:#3978c6;stroke-width:2}.curve-chart .point{fill:#3978c6;stroke:#6e9bd7;stroke-width:1}.curve-editor{width:100%;border-collapse:collapse;margin-top:8px}.curve-editor th,.curve-editor td{border-bottom:1px solid #222;padding:7px 4px;font-size:12px;text-align:left}.curve-editor th{color:#999;font-weight:500}.curve-editor input{width:78px;max-width:100%;background:#101010;color:#eee;border:1px solid #393939;border-radius:5px;padding:6px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}button{background:#171717;color:#eee;border:1px solid #444;border-radius:6px;padding:7px 10px;font-size:12px;cursor:pointer}button:disabled{opacity:.35;cursor:default}.save-row{display:flex;align-items:center;gap:12px;margin:8px 0 18px}.save{background:#1d382b;border-color:#276442}.save-status{font-size:12px;color:#999}.empty{font-size:13px;color:#888;padding:12px 0}.fan-enabled{display:flex;align-items:center;gap:7px;color:#aaa;font-size:12px;margin-top:12px}.fan-enabled input{accent-color:#eee}@media(max-width:520px){body{padding:12px 9px}.fan-card{padding:14px 11px}.curve-editor input{width:68px}}.curve-chart{display:block;width:100%;height:auto;overflow:visible;margin:12px 0 4px;touch-action:none;cursor:crosshair}.curve-chart .grid-line{stroke:#252525;stroke-width:1;stroke-dasharray:3 4}.curve-chart .axis-line{stroke:#777;stroke-width:1}.curve-chart .axis-label{fill:#858585;font-size:11px}.curve-line{fill:none;stroke:#3984e8;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}.curve-point{fill:#101010;stroke:#6ca4f5;stroke-width:2.5;cursor:grab}.curve-point.selected{fill:#3984e8;stroke:#c6ddff;stroke-width:3}.curve-point:active{cursor:grabbing}.curve-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 12px}.curve-hint{font-size:11px;color:#888;flex:1 1 220px}.curve-actions{display:flex;gap:7px}.point-editor{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #222;padding-top:12px}.point-editor-title{font-size:12px;color:#aaa;margin-right:auto}.point-editor label{display:flex;align-items:center;gap:6px;color:#aaa;font-size:11px}.point-editor input{width:76px;background:#101010;color:#eee;border:1px solid #393939;border-radius:5px;padding:7px;font-size:13px}.point-editor.empty-selection{opacity:.45}.curve-editor{display:none}";
 document.head.appendChild(style);
 document.body.innerHTML='<main id="fan-app"><header class="topline"><h1>Управление вентиляторами</h1><span id="connection" class="connection">Подключение…</span></header><div id="fans"><div class="empty">Загрузка настроек…</div></div><div class="save-row"><button id="save-all" class="save">Сохранить настройки</button><span id="save-status" class="save-status"></span></div></main>';
 const API=location.protocol+'//'+location.hostname+':8788/api';
@@ -9,14 +9,23 @@ const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,options={}){const headers={...(options.headers||{})};if(options.method==='POST')headers['Content-Type']='application/json';const response=await fetch(API+path,{...options,headers});if(!response.ok)throw new Error(await response.text()||response.statusText);return response.json();}
 function averageFor(fan){const selected=fan.sources||[];if(!selected.length)return null;const disks=state?.disks||[],values=[];for(const id of selected){const disk=disks.find(d=>d.id===id);if(!disk||!Number.isFinite(Number(disk.temp)))return null;values.push(Number(disk.temp));}return values.reduce((a,b)=>a+b,0)/values.length;}
-function chartFor(fan){
- const points=fan.curve||[],minT=Math.min(20,...points.map(p=>Number(p.temp))),maxT=Math.max(80,...points.map(p=>Number(p.temp))),left=42,right=548,top=16,bottom=178;
- const x=t=>left+(Number(t)-minT)/(maxT-minT||1)*(right-left),y=p=>bottom-Number(p)/100*(bottom-top);
- let svg='<svg class="curve-chart" viewBox="0 0 560 205" role="img" aria-label="Кривая температуры и скорости вентилятора">';
- [0,30,60,90,100].forEach(v=>{svg+='<line class="axis" x1="'+left+'" y1="'+y(v)+'" x2="'+right+'" y2="'+y(v)+'"/><text x="5" y="'+(y(v)+3)+'">'+v+'%</text>';});
- [minT,Math.round((minT+maxT)/2),maxT].forEach(v=>{svg+='<line class="axis" x1="'+x(v)+'" y1="'+top+'" x2="'+x(v)+'" y2="'+bottom+'"/><text text-anchor="middle" x="'+x(v)+'" y="195">'+v+'°C</text>';});
- if(points.length){svg+='<polyline class="curve" points="'+points.map(p=>x(p.temp)+','+y(p.pwm)).join(' ')+'"/>';points.forEach(p=>{svg+='<circle class="point" cx="'+x(p.temp)+'" cy="'+y(p.pwm)+'" r="3.5"/>';});}
- return svg+'</svg>';
+const selectedPoints={};
+function chartFor(fan,index){
+ const points=fan.curve||[];
+ const minT=Math.max(-20,Math.floor(Math.min(20,...points.map(p=>Number(p.temp)))/10)*10);
+ const maxT=Math.min(150,Math.ceil(Math.max(80,...points.map(p=>Number(p.temp)))/10)*10);
+ const left=48,right=548,top=22,bottom=258;
+ const x=t=>left+(Number(t)-minT)/(maxT-minT||1)*(right-left);
+ const y=p=>bottom-Number(p)/100*(bottom-top);
+ let svg='<svg class="curve-chart" data-curve-chart="'+index+'" viewBox="0 0 570 302" role="application" aria-label="Редактор кривой охлаждения. Перетаскивайте точки мышью или пальцем">';
+ [0,20,40,60,80,100].forEach(v=>{svg+='<line class="grid-line" x1="'+left+'" y1="'+y(v)+'" x2="'+right+'" y2="'+y(v)+'"/><text class="axis-label" x="5" y="'+(y(v)+4)+'">'+v+'%</text>';});
+ for(let t=minT;t<=maxT;t+=10){svg+='<line class="grid-line vertical" x1="'+x(t)+'" y1="'+top+'" x2="'+x(t)+'" y2="'+bottom+'"/><text class="axis-label" text-anchor="middle" x="'+x(t)+'" y="280">'+t+'°</text>';}
+ svg+='<line class="axis-line" x1="'+left+'" y1="'+bottom+'" x2="'+right+'" y2="'+bottom+'"/><line class="axis-line" x1="'+left+'" y1="'+top+'" x2="'+left+'" y2="'+bottom+'"/>';
+ if(points.length){
+  svg+='<polyline class="curve-line" data-curve-line points="'+points.map(p=>x(p.temp)+','+y(p.pwm)).join(' ')+'"/>';
+  points.forEach((p,i)=>{svg+='<circle class="curve-point '+(selectedPoints[index]===i?'selected':'')+'" data-curve-point="'+i+'" cx="'+x(p.temp)+'" cy="'+y(p.pwm)+'" r="7"/>';});
+ }
+ return svg+'</svg><div class="curve-toolbar"><span class="curve-hint">Перетащите точку, чтобы изменить температуру и PWM. Нажмите на линию, чтобы добавить точку.</span><div class="curve-actions"><button type="button" data-add-point '+(points.length>=12?'disabled':'')+'>＋ Точка</button><button type="button" data-remove-point '+(points.length<=2?'disabled':'')+'>Удалить точку</button></div></div><div class="point-editor" data-point-editor><span class="point-editor-title">Выбранная точка</span><label>Температура <input type="number" step="0.5" min="-20" max="150" data-selected-temp></label><label>Скорость PWM <input type="number" step="1" min="0" max="100" data-selected-pwm></label></div>';
 }
 function sourceOptionsFor(fan){
  const disks=state?.disks||[],ids=[...new Set([...disks.map(d=>d.id),...(fan.sources||[])])];
@@ -29,8 +38,7 @@ function renderFanCards(){
  $('#fans').innerHTML=config.fans.map((fan,index)=>{
   const average=averageFor(fan);
   const sources=sourceOptionsFor(fan);
-  const rows=(fan.curve||[]).map((point,j)=>'<tr><td><input type="number" step="0.5" min="-20" max="150" data-point="'+j+'" data-key="temp" value="'+Number(point.temp)+'"></td><td><input type="number" min="0" max="100" data-point="'+j+'" data-key="pwm" value="'+Number(point.pwm)+'"></td><td><button type="button" data-delete-point="'+j+'" '+(fan.curve.length<=2?'disabled':'')+'>Удалить</button></td></tr>').join('');
-  return '<article class="fan-card" data-fan="'+index+'"><h2 class="fan-title">Вентилятор '+(index+1)+' — <input class="fan-name" type="text" data-field="name" aria-label="Название вентилятора" value="'+esc(fan.name||('Вентилятор '+(index+1)))+'"></h2><div class="metrics"><div class="metric-line"><span class="metric-label">PWM</span><strong class="metric-value" data-live="pwm">—</strong></div><div class="metric-line"><span class="metric-label">Обороты</span><strong class="metric-value" data-live="rpm">—</strong></div></div><section class="section"><h3 class="section-title">Источники температуры</h3><p class="section-help">Выбрать датчики, участвующие в расчёте средней температуры</p><div class="sources">'+sources+'</div><div class="average"><span>Средняя температура</span><span class="average-value '+(average===null?'invalid':'')+'" data-average>'+(average===null?'—':average.toFixed(1)+' °C')+'</span></div></section><section class="section curve-section"><h3 class="section-title">Кривая охлаждения</h3><p class="section-help">Зависимость температуры от скорости вентилятора</p>'+chartFor(fan)+'<table class="curve-editor"><thead><tr><th>Температура, °C</th><th>PWM, %</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><div class="actions"><button type="button" data-add-point '+(fan.curve.length>=12?'disabled':'')+'>Добавить точку</button></div></section><label class="fan-enabled"><input type="checkbox" data-field="enabled" '+(fan.enabled?'checked':'')+'> Вентилятор включён</label></article>';
+  return '<article class="fan-card" data-fan="'+index+'"><h2 class="fan-title">Вентилятор '+(index+1)+' — <input class="fan-name" type="text" data-field="name" aria-label="Название вентилятора" value="'+esc(fan.name||('Вентилятор '+(index+1)))+'"></h2><div class="metrics"><div class="metric-line"><span class="metric-label">PWM</span><strong class="metric-value" data-live="pwm">—</strong></div><div class="metric-line"><span class="metric-label">Обороты</span><strong class="metric-value" data-live="rpm">—</strong></div></div><section class="section"><h3 class="section-title">Источники температуры</h3><p class="section-help">Выбрать датчики, участвующие в расчёте средней температуры</p><div class="sources">'+sources+'</div><div class="average"><span>Средняя температура</span><span class="average-value '+(average===null?'invalid':'')+'" data-average>'+(average===null?'—':average.toFixed(1)+' °C')+'</span></div></section><section class="section curve-section"><h3 class="section-title">Кривая охлаждения</h3><p class="section-help">Зависимость температуры от скорости вентилятора</p>'+chartFor(fan,index)</section><label class="fan-enabled"><input type="checkbox" data-field="enabled" '+(fan.enabled?'checked':'')+'> Вентилятор включён</label></article>';
  }).join('');
  bindFanEvents();updateLiveValues();
 }
@@ -39,9 +47,76 @@ function bindFanEvents(){
   const index=Number(card.dataset.fan),fan=config.fans[index];
   card.querySelectorAll('[data-field]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;fan[el.dataset.field]=el.type==='checkbox'?el.checked:el.value;}));
   card.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;const id=el.dataset.source,src=fan.sources||[];fan.sources=el.checked?[...new Set([...src,id])]:src.filter(x=>x!==id);updateLiveValues();}));
-  card.querySelectorAll('[data-point]').forEach(el=>el.addEventListener('change',()=>{settingsDirty=true;fan.curve[Number(el.dataset.point)][el.dataset.key]=Number(el.value);renderFanCards();}));
-  card.querySelectorAll('[data-delete-point]').forEach(el=>el.addEventListener('click',()=>{settingsDirty=true;fan.curve.splice(Number(el.dataset.deletePoint),1);renderFanCards();}));
-  card.querySelector('[data-add-point]').addEventListener('click',()=>{if(fan.curve.length>=12)return;settingsDirty=true;const last=fan.curve[fan.curve.length-1]||{temp:30,pwm:25};fan.curve.push({temp:Number(last.temp)+10,pwm:Math.min(100,Number(last.pwm)+10)});renderFanCards();});
+  const svg=card.querySelector('[data-curve-chart]');
+  const editor=card.querySelector('[data-point-editor]');
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const redraw=()=>{
+   const pts=fan.curve,chart=card.querySelector('[data-curve-chart]');
+   if(!chart)return;
+   const circles=chart.querySelectorAll('[data-curve-point]');
+   const vb=chart.viewBox.baseVal,left=48,right=548,top=22,bottom=258;
+   const minT=Math.max(-20,Math.floor(Math.min(20,...pts.map(p=>Number(p.temp)))/10)*10);
+   const maxT=Math.min(150,Math.ceil(Math.max(80,...pts.map(p=>Number(p.temp)))/10)*10);
+   const x=t=>left+(Number(t)-minT)/(maxT-minT||1)*(right-left),y=p=>bottom-Number(p)/100*(bottom-top);
+   circles.forEach((c,i)=>{c.setAttribute('cx',x(pts[i].temp));c.setAttribute('cy',y(pts[i].pwm));c.classList.toggle('selected',selectedPoints[index]===i);});
+   const line=chart.querySelector('[data-curve-line]');if(line)line.setAttribute('points',pts.map(p=>x(p.temp)+','+y(p.pwm)).join(' '));
+   const chosen=selectedPoints[index];
+   const tempInput=card.querySelector('[data-selected-temp]'),pwmInput=card.querySelector('[data-selected-pwm]');
+   if(chosen!==undefined&&pts[chosen]){tempInput.value=pts[chosen].temp;pwmInput.value=pts[chosen].pwm;editor.classList.remove('empty-selection');}
+   else{tempInput.value='';pwmInput.value='';editor.classList.add('empty-selection');}
+   card.querySelector('[data-remove-point]').disabled=pts.length<=2||chosen===undefined;
+   card.querySelector('[data-add-point]').disabled=pts.length>=12;
+  };
+  const selectPoint=i=>{selectedPoints[index]=i;redraw();};
+  const setPoint=(key,value)=>{
+   const i=selectedPoints[index];if(i===undefined||!Number.isFinite(value))return;
+   const pts=fan.curve;
+   if(key==='temp'){
+    const low=i===0?-20:Number(pts[i-1].temp)+0.5,high=i===pts.length-1?150:Number(pts[i+1].temp)-0.5;
+    pts[i].temp=Number(clamp(value,low,high).toFixed(1));
+   }else pts[i].pwm=Math.round(clamp(value,0,100));
+   settingsDirty=true;redraw();
+  };
+  editor.querySelector('[data-selected-temp]').addEventListener('change',e=>setPoint('temp',Number(e.target.value)));
+  editor.querySelector('[data-selected-pwm]').addEventListener('change',e=>setPoint('pwm',Number(e.target.value)));
+  card.querySelector('[data-add-point]').addEventListener('click',()=>{
+   if(fan.curve.length>=12)return;
+   const pts=fan.curve;let best=0,bestGap=-1;
+   for(let i=1;i<pts.length;i++){const gap=Number(pts[i].temp)-Number(pts[i-1].temp);if(gap>bestGap){bestGap=gap;best=i;}}
+   const a=pts[Math.max(0,best-1)],b=pts[Math.min(pts.length-1,best)];
+   if(bestGap>1){pts.push({temp:Number(((Number(a.temp)+Number(b.temp))/2).toFixed(1)),pwm:Math.round((Number(a.pwm)+Number(b.pwm))/2)});pts.sort((a,b)=>a.temp-b.temp);selectedPoints[index]=pts.findIndex(p=>p.temp===Number(((Number(a.temp)+Number(b.temp))/2).toFixed(1)));}
+   else{const last=pts[pts.length-1];if(Number(last.temp)>=149)return;pts.push({temp:Math.min(150,Number(last.temp)+5),pwm:Math.min(100,Number(last.pwm)+5)});selectedPoints[index]=pts.length-1;}
+   settingsDirty=true;renderFanCards();
+  });
+  card.querySelector('[data-remove-point]').addEventListener('click',()=>{const i=selectedPoints[index];if(i===undefined||fan.curve.length<=2)return;fan.curve.splice(i,1);selectedPoints[index]=Math.min(i,fan.curve.length-1);settingsDirty=true;renderFanCards();});
+  if(svg){
+   let dragIndex=null;
+   const coords=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y};};
+   const applyDrag=e=>{
+    if(dragIndex===null)return;
+    const q=coords(e),pts=fan.curve,left=48,right=548,top=22,bottom=258;
+    const minT=Math.max(-20,Math.floor(Math.min(20,...pts.map(p=>Number(p.temp)))/10)*10),maxT=Math.min(150,Math.ceil(Math.max(80,...pts.map(p=>Number(p.temp)))/10)*10);
+    let temp=minT+(q.x-left)/(right-left)*(maxT-minT),pwm=(bottom-q.y)/(bottom-top)*100;
+    const i=dragIndex,low=i===0?-20:Number(pts[i-1].temp)+0.5,high=i===pts.length-1?150:Number(pts[i+1].temp)-0.5;
+    pts[i].temp=Number(clamp(temp,low,high).toFixed(1));pts[i].pwm=Math.round(clamp(pwm,0,100));
+    settingsDirty=true;redraw();
+   };
+   svg.addEventListener('pointerdown',e=>{
+    const point=e.target.closest('[data-curve-point]');
+    if(point){dragIndex=Number(point.dataset.curvePoint);selectPoint(dragIndex);svg.setPointerCapture(e.pointerId);e.preventDefault();}
+    else if(e.target.closest('[data-curve-chart]')&&fan.curve.length<12){
+     const q=coords(e),pts=fan.curve,left=48,right=548,top=22,bottom=258;
+     const minT=Math.max(-20,Math.floor(Math.min(20,...pts.map(p=>Number(p.temp)))/10)*10),maxT=Math.min(150,Math.ceil(Math.max(80,...pts.map(p=>Number(p.temp)))/10)*10);
+     const temp=clamp(minT+(q.x-left)/(right-left)*(maxT-minT),-20,150),pwm=clamp((bottom-q.y)/(bottom-top)*100,0,100);
+     const nearest=pts.reduce((best,p,i)=>Math.abs(Number(p.temp)-temp)<Math.abs(Number(pts[best].temp)-temp)?i:best,0);
+     if(pts.length<12&&Math.abs(Number(pts[nearest].temp)-temp)>1){pts.push({temp:Number(temp.toFixed(1)),pwm:Math.round(pwm)});pts.sort((a,b)=>a.temp-b.temp);selectedPoints[index]=pts.findIndex(p=>p.temp===Number(temp.toFixed(1)));settingsDirty=true;renderFanCards();}
+    }
+   });
+   svg.addEventListener('pointermove',applyDrag);
+   const finish=()=>{if(dragIndex!==null){dragIndex=null;renderFanCards();}};
+   svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',finish);
+  }
+  redraw();
  });
 }
 function updateLiveValues(){
