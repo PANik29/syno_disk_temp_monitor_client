@@ -54,6 +54,11 @@ class FanController : public esphome::Component {
     startHttp_();
     last_usb_ms_ = 0;
     last_rpm_ms_ = millis();
+    for (int i = 0; i < FAN_COUNT; ++i) {
+      if (fanConfig_(i)["enabled"] | (i < 2)) {
+        kick_until_[i] = millis() + (uint32_t)(fanConfig_(i)["kick_s"] | 2) * 1000UL;
+      }
+    }
     ESP_LOGI(TAG, "Fan controller ready; API port 8788");
   }
 
@@ -141,6 +146,7 @@ class FanController : public esphome::Component {
       }
 
       int target = safe ? (int)(fan["failsafe_pwm"] | 100) : curvePwm_(fan, temperature);
+      if (now < kick_until_[i]) target = std::max(target, (int)(fan["kick_pwm"] | 100));
       const char *mode = fan["mode"] | "auto";
       if (!safe && strcmp(mode, "manual") == 0) {
         target = fan["manual_pwm"] | target;
@@ -172,6 +178,7 @@ class FanController : public esphome::Component {
   uint32_t last_rpm_ms_ = 0;
   uint32_t last_control_ms_ = 0;
   uint32_t last_pulse_count_[FAN_COUNT]{};
+  uint32_t kick_until_[FAN_COUNT]{};
   static volatile uint32_t pulse_count_[FAN_COUNT];
   httpd_handle_t http_ = nullptr;
   SemaphoreHandle_t mutex_ = nullptr;
@@ -200,6 +207,8 @@ class FanController : public esphome::Component {
       fan["failsafe_pwm"] = 100;
       fan["manual_pwm"] = 50;
       fan["ppr"] = 2;
+      fan["kick_pwm"] = 100;
+      fan["kick_s"] = 2;
       fan["invert_pwm"] = false;
       fan["sources"].to<JsonArray>();
       JsonArray curve = fan["curve"].to<JsonArray>();
@@ -451,9 +460,9 @@ class FanController : public esphome::Component {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Minimum PWM exceeds maximum PWM");
         return ESP_FAIL;
       }
-      for (const char *key : {"min_pwm", "max_pwm", "failsafe_pwm", "manual_pwm", "ppr"}) {
+      for (const char *key : {"min_pwm", "max_pwm", "failsafe_pwm", "manual_pwm", "kick_pwm", "kick_s", "ppr"}) {
         int value = fan[key] | -1;
-        int upper = strcmp(key, "ppr") == 0 ? 8 : 100;
+        int upper = strcmp(key, "ppr") == 0 ? 8 : (strcmp(key, "kick_s") == 0 ? 10 : 100);
         int lower = strcmp(key, "ppr") == 0 ? 1 : 0;
         if (value < lower || value > upper) {
           httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Fan setting out of range");
@@ -464,6 +473,13 @@ class FanController : public esphome::Component {
     if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(500)) != pdTRUE) {
       httpd_resp_send_err(req, HTTPD_503_SERVICE_UNAVAILABLE, "Controller busy");
       return ESP_FAIL;
+    }
+    for (int i = 0; i < FAN_COUNT; ++i) {
+      const bool was_enabled = self->fanConfig_(i)["enabled"] | (i < 2);
+      const bool will_enable = candidate["fans"][i]["enabled"] | (i < 2);
+      if (!was_enabled && will_enable) {
+        self->kick_until_[i] = millis() + (uint32_t)(candidate["fans"][i]["kick_s"] | 2) * 1000UL;
+      }
     }
     self->config_.clear();
     self->config_.set(candidate.as<JsonVariantConst>());
