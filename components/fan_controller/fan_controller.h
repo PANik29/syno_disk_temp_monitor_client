@@ -64,6 +64,7 @@ class FanController : public esphome::Component {
     JsonArray source = incoming.as<JsonArray>();
     if (source.isNull()) { xSemaphoreGive(mutex_); return; }
 
+    disks_.clear();
     JsonArray target = disks_.to<JsonArray>();
     for (JsonObjectConst item : source) {
       const char *id = item["id"] | "";
