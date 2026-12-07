@@ -43,6 +43,9 @@ class FanController : public esphome::Component {
     }
   }
 
+  // Start network services only after Wi-Fi and ESPHome API are initialized.
+  float get_setup_priority() const override { return setup_priority::AFTER_WIFI - 1.0f; }
+
   void setup() override { begin(); }
   void loop() override { tick(); }
 
