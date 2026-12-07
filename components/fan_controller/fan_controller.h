@@ -351,7 +351,7 @@ class FanController : public esphome::Component {
 
   static esp_err_t optionsHandler_(httpd_req_t *req) {
     cors_(req);
-    httpd_resp_send(req, nullptr, 0);
+    httpd_resp_sendstr(req, "");
     return ESP_OK;
   }
 
