@@ -83,7 +83,7 @@ class FanController : public esphome::Component {
       disk["temp"] = temp;
     }
     last_usb_ms_ = millis();
-    ++usb_update_count_;
+    if (target.size() > 0) ++usb_update_count_;
     xSemaphoreGive(mutex_);
   }
 
