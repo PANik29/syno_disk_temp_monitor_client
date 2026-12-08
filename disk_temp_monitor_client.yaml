@@ -6,13 +6,11 @@ esphome:
     - <driver/usb_serial_jtag.h>
     - <ArduinoJson.h>
     - <cmath>
-    - fan_controller.h
 
   on_boot:
     priority: -100
     then:
       - lambda: |-
-          fan_controller.begin();
           if (!usb_serial_jtag_is_driver_installed()) {
             usb_serial_jtag_driver_config_t cfg = {};
             cfg.tx_buffer_size = 512;
@@ -29,9 +27,11 @@ esphome:
             id(usb_ready) = true;
           }
 
+# GPIO mapping is defined in components/fan_controller/fan_controller_impl_20261208.h for ESP32-C3 SuperMini.
+# PWM: GPIO0/1/3/4; TACH: GPIO5/6/7/10.
 esp32:
-  board: esp32-s3-devkitc1-n8r8
-  variant: ESP32S3
+  board: esp32-c3-devkitm-1
+  variant: ESP32C3
   framework:
     type: esp-idf
     sdkconfig_options:
@@ -50,17 +50,18 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   ap:
-    ssid: "Synology-Monitor"
+    ssid: "Temp-Monitor"
     password: "12345678"
 
 captive_portal:
 
-# Логи доступны по Wi-Fi через web_server /events и команду esphome logs.
-# API отключён: проект не создаёт сущности Home Assistant.
+# Не выводить ESPHome-логи в USB Serial/JTAG: этот интерфейс занят обменом JSON с Synology.
+# Логи передаются по Wi-Fi через Native API (команда: esphome logs).
 logger:
   level: DEBUG
   baud_rate: 0
-  hardware_uart: UART0
+
+api:
 
 ota:
   - platform: esphome
@@ -68,7 +69,11 @@ ota:
 # ESPHome сама загружает пакет с веб-интерфейсом и disk_monitor.js из GitHub.
 # JS встраивается в прошивку; при работе устройства интернет не нужен.
 packages:
-  disk_monitor_web: github://PANik29/syno_disk_temp_monitor_client/web-ui.yaml@main
+  disk_monitor_web:
+    url: https://github.com/PANik29/syno_disk_temp_monitor_client
+    files: [web-ui.yaml]
+    ref: main
+    refresh: 1min
 
 text_sensor:
   - platform: template
@@ -76,12 +81,17 @@ text_sensor:
     id: disk_json
     update_interval: never
 
-interval:
-  - interval: 1s
-    then:
-      - lambda: |-
-          fan_controller.tick();
+external_components:
+  - source:
+      type: git
+      url: https://github.com/PANik29/syno_disk_temp_monitor_client
+      ref: main
+    components: [fan_controller]
 
+fan_controller:
+  id: fan_controller_id
+
+interval:
   - interval: 50ms
     then:
       - lambda: |-
@@ -155,15 +165,17 @@ interval:
                 count++;
               }
 
+              // Always publish the complete snapshot, including an empty array.
+              // This clears removed disks in the controller instead of keeping stale readings.
+              std::string json_out;
+              serializeJson(clean_doc, json_out);
+              id(disk_json).publish_state(json_out);
+              id(fan_controller_id).updateTemperatures(json_out);
+
               if (count > 0) {
-                std::string json_out;
-                serializeJson(clean_doc, json_out);
-                id(disk_json).publish_state(json_out);
-                fan_controller.updateTemperatures(json_out);
                 ESP_LOGI("usb", "Valid JSON received: %d disk(s)", count);
               } else {
-                ESP_LOGW("usb", "JSON disks array contains no valid temperatures");
+                ESP_LOGW("usb", "No valid disk temperatures; sent an empty snapshot");
               }
             }
           }
-        }
