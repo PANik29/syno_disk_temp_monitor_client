@@ -265,8 +265,19 @@ class FanController : public esphome::Component {
   }
 
   void saveConfig_() {
+    // Keep the virtual test source runtime-only: never restore it after reboot.
+    JsonDocument persistent_config;
+    persistent_config.set(config_.as<JsonVariantConst>());
+    JsonArray persistent_fans = persistent_config["fans"].as<JsonArray>();
+    for (JsonObject fan : persistent_fans) {
+      JsonArray sources = fan["sources"].as<JsonArray>();
+      for (size_t i = sources.size(); i > 0; --i) {
+        const char *source = sources[i - 1] | "";
+        if (strcmp(source, VIRTUAL_TEST_SOURCE) == 0) sources.remove(i - 1);
+      }
+    }
     std::string serialized;
-    serializeJson(config_, serialized);
+    serializeJson(persistent_config, serialized);
     nvs_handle_t handle;
     if (nvs_open("fan_ctrl", NVS_READWRITE, &handle) != ESP_OK) return;
     nvs_set_str(handle, "config", serialized.c_str());
