@@ -10,14 +10,14 @@ web_server:
       name: "Общие настройки"
       sorting_weight: 1
     - id: sorting_group_fan1
-      name: "Вентилятор 1"
+      name: "Канал 1"
       sorting_weight: 10
     - id: sorting_group_fan2
-      name: "Вентилятор 2"
+      name: "Канал 2"
       sorting_weight: 20
     - id: sorting_group_fan3
-      name: "Вентилятор 3"
+      name: "Канал 3"
       sorting_weight: 30
     - id: sorting_group_fan4
-      name: "Вентилятор 4"
+      name: "Канал 4"
       sorting_weight: 40
