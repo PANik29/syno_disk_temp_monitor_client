@@ -85,7 +85,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/PANik29/syno_disk_temp_monitor_client
-      ref: a3971b46d8dbbf308ab184ddc97b129e6a04dae6
+      ref: 94ba1245b92de18386ee7c3ffc311687be54604a
     components: [fan_controller]
 
 fan_controller:
@@ -165,14 +165,17 @@ interval:
                 count++;
               }
 
+              // Always publish the complete snapshot, including an empty array.
+              // This clears removed disks in the controller instead of keeping stale readings.
+              std::string json_out;
+              serializeJson(clean_doc, json_out);
+              id(disk_json).publish_state(json_out);
+              id(fan_controller_id).updateTemperatures(json_out);
+
               if (count > 0) {
-                std::string json_out;
-                serializeJson(clean_doc, json_out);
-                id(disk_json).publish_state(json_out);
-                id(fan_controller_id).updateTemperatures(json_out);
                 ESP_LOGI("usb", "Valid JSON received: %d disk(s)", count);
               } else {
-                ESP_LOGW("usb", "JSON disks array contains no valid temperatures");
+                ESP_LOGW("usb", "No valid disk temperatures; sent an empty snapshot");
               }
             }
           }
