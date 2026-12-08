@@ -72,7 +72,7 @@ packages:
   disk_monitor_web:
     url: https://github.com/PANik29/syno_disk_temp_monitor_client
     files: [web-ui.yaml]
-    ref: feature/fan-control
+    ref: main
     refresh: 1min
 
 text_sensor:
@@ -85,7 +85,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/PANik29/syno_disk_temp_monitor_client
-      ref: a41d8cbc3df668a11f20e98bd121bb6bb1fe6c9e
+      ref: main
     components: [fan_controller]
 
 fan_controller:
