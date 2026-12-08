@@ -68,7 +68,7 @@ function renderFanCards(){
    <label class="fan-enabled"><input type="checkbox" data-field="enabled" ${fan.enabled?'checked':''}> Канал включён</label>
    </div><div class="fan-graph"><section class="section curve-section">
     <h3 class="section-title">Кривая охлаждения</h3>
-    <p class="section-help">Зависимость температуры от скорости канала</p>
+    <p class="section-help">Зависимость скорости от температуры</p>
     ${chartFor(fan,index)}
    </section></div></div>
   </article>`;
