@@ -264,10 +264,10 @@ class FanController : public esphome::Component {
     nvs_close(handle);
   }
 
-  void saveConfig_() {
+  esp_err_t saveConfig_(JsonVariantConst source_config) {
     // Keep the virtual test source runtime-only: never restore it after reboot.
     JsonDocument persistent_config;
-    persistent_config.set(config_.as<JsonVariantConst>());
+    persistent_config.set(source_config);
     JsonArray persistent_fans = persistent_config["fans"].as<JsonArray>();
     for (JsonObject fan : persistent_fans) {
       JsonArray sources = fan["sources"].as<JsonArray>();
@@ -279,10 +279,13 @@ class FanController : public esphome::Component {
     std::string serialized;
     serializeJson(persistent_config, serialized);
     nvs_handle_t handle;
-    if (nvs_open("fan_ctrl", NVS_READWRITE, &handle) != ESP_OK) return;
-    nvs_set_str(handle, "config", serialized.c_str());
-    nvs_commit(handle);
+    esp_err_t err = nvs_open("fan_ctrl", NVS_READWRITE, &handle);
+    if (err != ESP_OK) return err;
+
+    err = nvs_set_str(handle, "config", serialized.c_str());
+    if (err == ESP_OK) err = nvs_commit(handle);
     nvs_close(handle);
+    return err;
   }
 
   void normalizeConfig_() {
@@ -338,10 +341,13 @@ class FanController : public esphome::Component {
       channel.channel = (ledc_channel_t)i;
       channel.intr_type = LEDC_INTR_DISABLE;
       channel.timer_sel = LEDC_TIMER_0;
-      channel.duty = PWM_MAX_DUTY;
+      const bool enabled = fanConfig_(i)["enabled"] | (i < 2);
+      const int initial_pwm = enabled ? (int)(fanConfig_(i)["failsafe_pwm"] | 100) : 0;
+      const bool inverted = fanConfig_(i)["invert_pwm"] | false;
+      channel.duty = (uint32_t)((uint64_t)(inverted ? 100 - initial_pwm : initial_pwm) * PWM_MAX_DUTY / 100);
       channel.hpoint = 0;
       ledc_channel_config(&channel);
-      setPwm_(i, 100);
+      setPwm_(i, initial_pwm);
     }
   }
 
@@ -515,13 +521,13 @@ class FanController : public esphome::Component {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid fan curve or sources");
         return ESP_FAIL;
       }
-      float previous_temp = -1000.0f;
+      float previous_temp = -INFINITY;
       JsonArray curve = fan["curve"].as<JsonArray>();
       for (JsonObject point : curve) {
         float t = point["temp"] | NAN;
         int p = point["pwm"] | -1;
         if (!std::isfinite(t) || t < -20 || t > 150 || t <= previous_temp || p < 0 || p > 100) {
-          httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Curve values out of range");
+          httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Curve temperatures must be strictly increasing and values in range");
           return ESP_FAIL;
         }
         previous_temp = t;
@@ -545,17 +551,38 @@ class FanController : public esphome::Component {
       httpd_resp_sendstr(req, "Controller busy");
       return ESP_FAIL;
     }
+    // Persist and commit the candidate before replacing the live configuration.
+    // This prevents reporting success (or changing runtime settings) on NVS failure.
+    const esp_err_t save_err = self->saveConfig_(candidate.as<JsonVariantConst>());
+    if (save_err != ESP_OK) {
+      xSemaphoreGive(self->mutex_);
+      httpd_resp_set_status(req, "500 Internal Server Error");
+      httpd_resp_set_type(req, "application/json");
+      char error_body[128];
+      snprintf(error_body, sizeof(error_body), "{\"saved\":false,\"error\":\"NVS: %s\"}", esp_err_to_name(save_err));
+      httpd_resp_sendstr(req, error_body);
+      return ESP_FAIL;
+    }
+
     for (int i = 0; i < FAN_COUNT; ++i) {
       const bool was_enabled = self->fanConfig_(i)["enabled"] | (i < 2);
       const bool will_enable = candidate["fans"][i]["enabled"] | (i < 2);
       if (!was_enabled && will_enable) {
         self->kick_until_[i] = millis() + (uint32_t)(candidate["fans"][i]["kick_s"] | 2) * 1000UL;
+      } else if (!will_enable) {
+        self->kick_until_[i] = 0;
       }
     }
     self->config_.clear();
     self->config_.set(candidate.as<JsonVariantConst>());
     self->normalizeConfig_();
-    self->saveConfig_();
+    for (int i = 0; i < FAN_COUNT; ++i) {
+      if (!(self->fanConfig_(i)["enabled"] | (i < 2))) {
+        self->setPwm_(i, 0);
+        self->current_temp_[i] = NAN;
+        self->failsafe_[i] = false;
+      }
+    }
     xSemaphoreGive(self->mutex_);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_sendstr(req, "{\"saved\":true}");
