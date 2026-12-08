@@ -3,11 +3,10 @@ name: ESPHome compile # validates current C3 firmware configuration
 on:
   push:
     branches:
-      - feature/fan-control
+      - main
   pull_request:
     branches:
       - main
-      - feature/fan-control
   workflow_dispatch:
 
 jobs:
