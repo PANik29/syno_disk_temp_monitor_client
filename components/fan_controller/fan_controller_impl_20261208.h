@@ -8,7 +8,7 @@
 #include <cstring>
 #include <cstdio>
 #include <esphome/core/hal.h>
-
+#include "esphome/core/component.h"
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "esp_http_server.h"
@@ -16,16 +16,22 @@
 #include "esp_log.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 
-class FanController {
+namespace esphome {
+namespace fan_controller {
+
+class FanController : public esphome::Component {
  public:
   static constexpr int FAN_COUNT = 4;
-  static constexpr int PWM_PINS[FAN_COUNT] = {4, 5, 6, 7};
-  static constexpr int TACH_PINS[FAN_COUNT] = {8, 9, 10, 11};
+  static constexpr int PWM_PINS[FAN_COUNT] = {0, 1, 3, 4};
+  static constexpr int TACH_PINS[FAN_COUNT] = {5, 6, 7, 10};
   static constexpr uint32_t PWM_FREQUENCY = 25000;
   static constexpr uint32_t PWM_MAX_DUTY = 1023;
   static constexpr uint32_t USB_TIMEOUT_MS = 15000;
   static constexpr uint32_t RPM_INTERVAL_MS = 1000;
+  static constexpr const char *VIRTUAL_TEST_SOURCE = "__virtual_test__";
 
   FanController() {
     config_.to<JsonObject>();
@@ -38,22 +44,36 @@ class FanController {
     }
   }
 
+  // Start network services only after Wi-Fi and ESPHome API are initialized.
+  float get_setup_priority() const override { return setup_priority::AFTER_WIFI - 1.0f; }
+
+  void setup() override { begin(); }
+  void loop() override { tick(); }
+
   void begin() {
+    mutex_ = xSemaphoreCreateMutex();
     loadConfig_();
     initPwm_();
     initTach_();
     startHttp_();
     last_usb_ms_ = 0;
     last_rpm_ms_ = millis();
+    for (int i = 0; i < FAN_COUNT; ++i) {
+      if (fanConfig_(i)["enabled"] | (i < 2)) {
+        kick_until_[i] = millis() + (uint32_t)(fanConfig_(i)["kick_s"] | 2) * 1000UL;
+      }
+    }
     ESP_LOGI(TAG, "Fan controller ready; API port 8788");
   }
 
   void updateTemperatures(const std::string &json) {
+    if (!mutex_ || xSemaphoreTake(mutex_, pdMS_TO_TICKS(100)) != pdTRUE) return;
     JsonDocument incoming;
-    if (deserializeJson(incoming, json)) return;
+    if (deserializeJson(incoming, json)) { xSemaphoreGive(mutex_); return; }
     JsonArray source = incoming.as<JsonArray>();
-    if (source.isNull()) return;
+    if (source.isNull()) { xSemaphoreGive(mutex_); return; }
 
+    disks_.clear();
     JsonArray target = disks_.to<JsonArray>();
     for (JsonObjectConst item : source) {
       const char *id = item["id"] | "";
@@ -64,9 +84,12 @@ class FanController {
       disk["temp"] = temp;
     }
     last_usb_ms_ = millis();
+    if (target.size() > 0) ++usb_update_count_;
+    xSemaphoreGive(mutex_);
   }
 
   void tick() {
+    if (!mutex_ || xSemaphoreTake(mutex_, 0) != pdTRUE) return;
     const uint32_t now = millis();
     if (now - last_rpm_ms_ >= RPM_INTERVAL_MS) {
       const uint32_t elapsed = now - last_rpm_ms_;
@@ -81,25 +104,35 @@ class FanController {
       last_rpm_ms_ = now;
     }
 
+    if (now - last_control_ms_ < 500) { xSemaphoreGive(mutex_); return; }
+    last_control_ms_ = now;
+
     for (int i = 0; i < FAN_COUNT; ++i) {
       JsonObjectConst fan = fanConfig_(i);
       if (!(fan["enabled"] | (i < 2))) {
         setPwm_(i, 0);
+        current_temp_[i] = NAN;
+        failsafe_[i] = false;
         continue;
       }
 
-      bool safe = !last_usb_ms_ || (now - last_usb_ms_ > USB_TIMEOUT_MS);
+      const uint32_t timeout_ms = (uint32_t)(config_["usb_timeout_s"] | 15) * 1000UL;
+      bool safe = false;
       float temperature = NAN;
-      if (!safe) {
-        JsonArrayConst sources = fan["sources"].as<JsonArrayConst>();
-        if (sources.isNull() || sources.size() == 0) {
-          safe = true;
-        } else {
-          float sum = 0;
-          size_t found = 0;
-          for (JsonVariantConst source : sources) {
-            const char *wanted = source.as<const char *>();
-            bool matched = false;
+      JsonArrayConst sources = fan["sources"].as<JsonArrayConst>();
+      if (sources.isNull() || sources.size() == 0) {
+        safe = true;
+      } else {
+        float sum = 0;
+        size_t found = 0;
+        for (JsonVariantConst source : sources) {
+          const char *wanted = source.as<const char *>();
+          bool matched = false;
+          if (wanted && strcmp(wanted, VIRTUAL_TEST_SOURCE) == 0) {
+            sum += virtual_test_temp_;
+            ++found;
+            matched = true;
+          } else if (last_usb_ms_ && now - last_usb_ms_ <= timeout_ms) {
             for (JsonObjectConst disk : disks_.as<JsonArrayConst>()) {
               if (wanted && strcmp(wanted, disk["id"] | "") == 0) {
                 const float value = disk["temp"] | NAN;
@@ -111,14 +144,14 @@ class FanController {
                 break;
               }
             }
-            if (!matched) {
-              safe = true;
-              break;
-            }
           }
-          if (!safe && found) temperature = sum / found;
-          else safe = true;
+          if (!matched) {
+            safe = true;
+            break;
+          }
         }
+        if (!safe && found) temperature = sum / found;
+        else safe = true;
       }
 
       int target = safe ? (int)(fan["failsafe_pwm"] | 100) : curvePwm_(fan, temperature);
@@ -126,14 +159,20 @@ class FanController {
       if (!safe && strcmp(mode, "manual") == 0) {
         target = fan["manual_pwm"] | target;
       }
-      const int min_pwm = fan["min_pwm"] | 0;
-      const int max_pwm = fan["max_pwm"] | 100;
-      if (target > 0) target = std::max(min_pwm, target);
-      target = std::max(0, std::min(100, std::min(max_pwm, target)));
+      if (!safe) {
+        const int min_pwm = fan["min_pwm"] | 0;
+        const int max_pwm = fan["max_pwm"] | 100;
+        if (target > 0) target = std::max(min_pwm, target);
+        target = std::max(0, std::min(100, std::min(max_pwm, target)));
+      } else {
+        target = std::max(0, std::min(100, target));
+      }
+      if (now < kick_until_[i]) target = std::max(target, (int)(fan["kick_pwm"] | 100));
       setPwm_(i, target);
       current_temp_[i] = temperature;
       failsafe_[i] = safe;
     }
+    xSemaphoreGive(mutex_);
   }
 
  private:
@@ -144,11 +183,16 @@ class FanController {
   uint32_t pwm_[FAN_COUNT]{};
   float current_temp_[FAN_COUNT]{NAN, NAN, NAN, NAN};
   bool failsafe_[FAN_COUNT]{true, true, true, true};
+  float virtual_test_temp_ = 40.0f;
   uint32_t last_usb_ms_ = 0;
+  uint32_t usb_update_count_ = 0;
   uint32_t last_rpm_ms_ = 0;
+  uint32_t last_control_ms_ = 0;
   uint32_t last_pulse_count_[FAN_COUNT]{};
+  uint32_t kick_until_[FAN_COUNT]{};
   static volatile uint32_t pulse_count_[FAN_COUNT];
   httpd_handle_t http_ = nullptr;
+  SemaphoreHandle_t mutex_ = nullptr;
 
   JsonObjectConst fanConfig_(int index) const {
     JsonArrayConst fans = config_["fans"].as<JsonArrayConst>();
@@ -160,6 +204,7 @@ class FanController {
     config_.clear();
     JsonObject root = config_.to<JsonObject>();
     root["version"] = 1;
+    root["usb_timeout_s"] = 15;
     JsonArray fans = root["fans"].to<JsonArray>();
     for (int i = 0; i < FAN_COUNT; ++i) {
       JsonObject fan = fans.add<JsonObject>();
@@ -173,6 +218,8 @@ class FanController {
       fan["failsafe_pwm"] = 100;
       fan["manual_pwm"] = 50;
       fan["ppr"] = 2;
+      fan["kick_pwm"] = 100;
+      fan["kick_s"] = 2;
       fan["invert_pwm"] = false;
       fan["sources"].to<JsonArray>();
       JsonArray curve = fan["curve"].to<JsonArray>();
@@ -217,14 +264,28 @@ class FanController {
     nvs_close(handle);
   }
 
-  void saveConfig_() {
+  esp_err_t saveConfig_(JsonVariantConst source_config) {
+    // Keep the virtual test source runtime-only: never restore it after reboot.
+    JsonDocument persistent_config;
+    persistent_config.set(source_config);
+    JsonArray persistent_fans = persistent_config["fans"].as<JsonArray>();
+    for (JsonObject fan : persistent_fans) {
+      JsonArray sources = fan["sources"].as<JsonArray>();
+      for (size_t i = sources.size(); i > 0; --i) {
+        const char *source = sources[i - 1] | "";
+        if (strcmp(source, VIRTUAL_TEST_SOURCE) == 0) sources.remove(i - 1);
+      }
+    }
     std::string serialized;
-    serializeJson(config_, serialized);
+    serializeJson(persistent_config, serialized);
     nvs_handle_t handle;
-    if (nvs_open("fan_ctrl", NVS_READWRITE, &handle) != ESP_OK) return;
-    nvs_set_str(handle, "config", serialized.c_str());
-    nvs_commit(handle);
+    esp_err_t err = nvs_open("fan_ctrl", NVS_READWRITE, &handle);
+    if (err != ESP_OK) return err;
+
+    err = nvs_set_str(handle, "config", serialized.c_str());
+    if (err == ESP_OK) err = nvs_commit(handle);
     nvs_close(handle);
+    return err;
   }
 
   void normalizeConfig_() {
@@ -280,10 +341,13 @@ class FanController {
       channel.channel = (ledc_channel_t)i;
       channel.intr_type = LEDC_INTR_DISABLE;
       channel.timer_sel = LEDC_TIMER_0;
-      channel.duty = PWM_MAX_DUTY;
+      const bool enabled = fanConfig_(i)["enabled"] | (i < 2);
+      const int initial_pwm = enabled ? (int)(fanConfig_(i)["failsafe_pwm"] | 100) : 0;
+      const bool inverted = fanConfig_(i)["invert_pwm"] | false;
+      channel.duty = (uint32_t)((uint64_t)(inverted ? 100 - initial_pwm : initial_pwm) * PWM_MAX_DUTY / 100);
       channel.hpoint = 0;
       ledc_channel_config(&channel);
-      setPwm_(i, 100);
+      setPwm_(i, initial_pwm);
     }
   }
 
@@ -300,10 +364,7 @@ class FanController {
     for (int i = 0; i < FAN_COUNT; ++i) gpio_isr_handler_add((gpio_num_t)TACH_PINS[i], tachIsr_, (void *)(intptr_t)i);
   }
 
-  static void IRAM_ATTR tachIsr_(void *arg) {
-    const int index = (int)(intptr_t)arg;
-    if (index >= 0 && index < FAN_COUNT) ++pulse_count_[index];
-  }
+  static void IRAM_ATTR tachIsr_(void *arg);
 
   void setPwm_(int index, int percent) {
     percent = std::max(0, std::min(100, percent));
@@ -316,6 +377,7 @@ class FanController {
 
   static esp_err_t cors_(httpd_req_t *req) {
     httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "Content-Type");
     return ESP_OK;
@@ -323,18 +385,34 @@ class FanController {
 
   static esp_err_t optionsHandler_(httpd_req_t *req) {
     cors_(req);
-    httpd_resp_send(req, nullptr, 0);
+    httpd_resp_sendstr(req, "");
     return ESP_OK;
   }
 
   static esp_err_t stateHandler_(httpd_req_t *req) {
     cors_(req);
     FanController *self = static_cast<FanController *>(req->user_ctx);
+    if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(100)) != pdTRUE) {
+      httpd_resp_set_status(req, "503 Service Unavailable");
+      httpd_resp_sendstr(req, "Controller busy");
+      return ESP_FAIL;
+    }
     JsonDocument state;
     JsonObject root = state.to<JsonObject>();
-    root["usb_online"] = self->last_usb_ms_ && millis() - self->last_usb_ms_ <= USB_TIMEOUT_MS;
+    const uint32_t timeout_ms = (uint32_t)(self->config_["usb_timeout_s"] | 15) * 1000UL;
+    root["usb_online"] = self->last_usb_ms_ && millis() - self->last_usb_ms_ <= timeout_ms;
     root["usb_age_ms"] = self->last_usb_ms_ ? millis() - self->last_usb_ms_ : 0;
-    root["disks"] = self->disks_.as<JsonArrayConst>();
+    root["usb_update_count"] = self->usb_update_count_;
+    root["test_temperature"] = self->virtual_test_temp_;
+    JsonArray state_disks = root["disks"].to<JsonArray>();
+    for (JsonObjectConst disk : self->disks_.as<JsonArrayConst>()) {
+      JsonObject copy = state_disks.add<JsonObject>();
+      copy["id"] = disk["id"];
+      copy["temp"] = disk["temp"];
+    }
+    JsonObject virtual_disk = state_disks.add<JsonObject>();
+    virtual_disk["id"] = VIRTUAL_TEST_SOURCE;
+    virtual_disk["temp"] = self->virtual_test_temp_;
     JsonArray fans = root["fans"].to<JsonArray>();
     for (int i = 0; i < FAN_COUNT; ++i) {
       JsonObject item = fans.add<JsonObject>();
@@ -352,16 +430,62 @@ class FanController {
     }
     std::string output;
     serializeJson(state, output);
+    xSemaphoreGive(self->mutex_);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_send(req, output.c_str(), output.size());
+    return ESP_OK;
+  }
+
+  static esp_err_t testTemperaturePostHandler_(httpd_req_t *req) {
+    cors_(req);
+    FanController *self = static_cast<FanController *>(req->user_ctx);
+    if (req->content_len <= 0 || req->content_len > 256) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid test temperature");
+      return ESP_FAIL;
+    }
+    std::string body(req->content_len, '\0');
+    size_t received = 0;
+    while (received < body.size()) {
+      int n = httpd_req_recv(req, body.data() + received, body.size() - received);
+      if (n <= 0) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Request body incomplete");
+        return ESP_FAIL;
+      }
+      received += n;
+    }
+    JsonDocument input;
+    if (deserializeJson(input, body)) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid JSON");
+      return ESP_FAIL;
+    }
+    const float temperature = input["temperature"] | NAN;
+    if (!std::isfinite(temperature) || temperature < 20.0f || temperature > 100.0f) {
+      httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Temperature out of range");
+      return ESP_FAIL;
+    }
+    if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(100)) != pdTRUE) {
+      httpd_resp_set_status(req, "503 Service Unavailable");
+      httpd_resp_sendstr(req, "Controller busy");
+      return ESP_FAIL;
+    }
+    self->virtual_test_temp_ = temperature;
+    xSemaphoreGive(self->mutex_);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_sendstr(req, "{\"saved\":true}");
     return ESP_OK;
   }
 
   static esp_err_t configGetHandler_(httpd_req_t *req) {
     cors_(req);
     FanController *self = static_cast<FanController *>(req->user_ctx);
+    if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(100)) != pdTRUE) {
+      httpd_resp_set_status(req, "503 Service Unavailable");
+      httpd_resp_sendstr(req, "Controller busy");
+      return ESP_FAIL;
+    }
     std::string output;
     serializeJson(self->config_, output);
+    xSemaphoreGive(self->mutex_);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_send(req, output.c_str(), output.size());
     return ESP_OK;
@@ -385,7 +509,8 @@ class FanController {
       received += n;
     }
     JsonDocument candidate;
-    if (deserializeJson(candidate, body) || !candidate["fans"].is<JsonArray>() ||
+    if (deserializeJson(candidate, body) || (candidate["usb_timeout_s"] | 15) < 5 ||
+        (candidate["usb_timeout_s"] | 15) > 300 || !candidate["fans"].is<JsonArray>() ||
         candidate["fans"].as<JsonArray>().size() != FAN_COUNT) {
       httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid configuration");
       return ESP_FAIL;
@@ -396,17 +521,24 @@ class FanController {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid fan curve or sources");
         return ESP_FAIL;
       }
-      for (JsonObject point : fan["curve"].as<JsonArray>()) {
+      float previous_temp = -INFINITY;
+      JsonArray curve = fan["curve"].as<JsonArray>();
+      for (JsonObject point : curve) {
         float t = point["temp"] | NAN;
         int p = point["pwm"] | -1;
-        if (!std::isfinite(t) || t < -20 || t > 150 || p < 0 || p > 100) {
-          httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Curve values out of range");
+        if (!std::isfinite(t) || t < -20 || t > 150 || t <= previous_temp || p < 0 || p > 100) {
+          httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Curve temperatures must be strictly increasing and values in range");
           return ESP_FAIL;
         }
+        previous_temp = t;
       }
-      for (const char *key : {"min_pwm", "max_pwm", "failsafe_pwm", "manual_pwm", "ppr"}) {
+      if ((fan["min_pwm"] | 0) > (fan["max_pwm"] | 100)) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Minimum PWM exceeds maximum PWM");
+        return ESP_FAIL;
+      }
+      for (const char *key : {"min_pwm", "max_pwm", "failsafe_pwm", "manual_pwm", "kick_pwm", "kick_s", "ppr"}) {
         int value = fan[key] | -1;
-        int upper = strcmp(key, "ppr") == 0 ? 8 : 100;
+        int upper = strcmp(key, "ppr") == 0 ? 8 : (strcmp(key, "kick_s") == 0 ? 10 : 100);
         int lower = strcmp(key, "ppr") == 0 ? 1 : 0;
         if (value < lower || value > upper) {
           httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Fan setting out of range");
@@ -414,10 +546,44 @@ class FanController {
         }
       }
     }
+    if (!self->mutex_ || xSemaphoreTake(self->mutex_, pdMS_TO_TICKS(500)) != pdTRUE) {
+      httpd_resp_set_status(req, "503 Service Unavailable");
+      httpd_resp_sendstr(req, "Controller busy");
+      return ESP_FAIL;
+    }
+    // Persist and commit the candidate before replacing the live configuration.
+    // This prevents reporting success (or changing runtime settings) on NVS failure.
+    const esp_err_t save_err = self->saveConfig_(candidate.as<JsonVariantConst>());
+    if (save_err != ESP_OK) {
+      xSemaphoreGive(self->mutex_);
+      httpd_resp_set_status(req, "500 Internal Server Error");
+      httpd_resp_set_type(req, "application/json");
+      char error_body[128];
+      snprintf(error_body, sizeof(error_body), "{\"saved\":false,\"error\":\"NVS: %s\"}", esp_err_to_name(save_err));
+      httpd_resp_sendstr(req, error_body);
+      return ESP_FAIL;
+    }
+
+    for (int i = 0; i < FAN_COUNT; ++i) {
+      const bool was_enabled = self->fanConfig_(i)["enabled"] | (i < 2);
+      const bool will_enable = candidate["fans"][i]["enabled"] | (i < 2);
+      if (!was_enabled && will_enable) {
+        self->kick_until_[i] = millis() + (uint32_t)(candidate["fans"][i]["kick_s"] | 2) * 1000UL;
+      } else if (!will_enable) {
+        self->kick_until_[i] = 0;
+      }
+    }
     self->config_.clear();
     self->config_.set(candidate.as<JsonVariantConst>());
     self->normalizeConfig_();
-    self->saveConfig_();
+    for (int i = 0; i < FAN_COUNT; ++i) {
+      if (!(self->fanConfig_(i)["enabled"] | (i < 2))) {
+        self->setPwm_(i, 0);
+        self->current_temp_[i] = NAN;
+        self->failsafe_[i] = false;
+      }
+    }
+    xSemaphoreGive(self->mutex_);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_sendstr(req, "{\"saved\":true}");
     return ESP_OK;
@@ -433,6 +599,9 @@ class FanController {
       return;
     }
     registerUri_("/api/state", HTTP_GET, stateHandler_);
+    registerUri_("/api/state", HTTP_OPTIONS, optionsHandler_);
+    registerUri_("/api/test-temperature", HTTP_POST, testTemperaturePostHandler_);
+    registerUri_("/api/test-temperature", HTTP_OPTIONS, optionsHandler_);
     registerUri_("/api/config", HTTP_GET, configGetHandler_);
     registerUri_("/api/config", HTTP_POST, configPostHandler_);
     registerUri_("/api/config", HTTP_OPTIONS, optionsHandler_);
@@ -448,5 +617,5 @@ class FanController {
   }
 };
 
-volatile uint32_t FanController::pulse_count_[FanController::FAN_COUNT] = {0, 0, 0, 0};
-static FanController fan_controller;
+}  // namespace fan_controller
+}  // namespace esphome

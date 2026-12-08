@@ -1,0 +1,30 @@
+name: ESPHome compile # validates current C3 firmware configuration
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ESPHome
+        run: pip install esphome
+      - name: Create build-only secrets
+        run: |
+          cat > secrets.yaml <<'EOF'
+          wifi_ssid: compile-check
+          wifi_password: compile-check-password
+          EOF
+      - name: Compile ESP32-C3 firmware
+        run: esphome compile disk_temp_monitor_client.yaml
