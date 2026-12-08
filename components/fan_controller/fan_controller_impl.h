@@ -83,6 +83,7 @@ class FanController : public esphome::Component {
       disk["temp"] = temp;
     }
     last_usb_ms_ = millis();
+    ++usb_update_count_;
     xSemaphoreGive(mutex_);
   }
 
@@ -178,6 +179,7 @@ class FanController : public esphome::Component {
   float current_temp_[FAN_COUNT]{NAN, NAN, NAN, NAN};
   bool failsafe_[FAN_COUNT]{true, true, true, true};
   uint32_t last_usb_ms_ = 0;
+  uint32_t usb_update_count_ = 0;
   uint32_t last_rpm_ms_ = 0;
   uint32_t last_control_ms_ = 0;
   uint32_t last_pulse_count_[FAN_COUNT]{};
@@ -377,6 +379,7 @@ class FanController : public esphome::Component {
     const uint32_t timeout_ms = (uint32_t)(self->config_["usb_timeout_s"] | 15) * 1000UL;
     root["usb_online"] = self->last_usb_ms_ && millis() - self->last_usb_ms_ <= timeout_ms;
     root["usb_age_ms"] = self->last_usb_ms_ ? millis() - self->last_usb_ms_ : 0;
+    root["usb_update_count"] = self->usb_update_count_;
     root["disks"] = self->disks_.as<JsonArrayConst>();
     JsonArray fans = root["fans"].to<JsonArray>();
     for (int i = 0; i < FAN_COUNT; ++i) {
