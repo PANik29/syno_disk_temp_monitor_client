@@ -27,7 +27,7 @@ class FanController : public esphome::Component {
   static constexpr int FAN_COUNT = 4;
   static constexpr int PWM_PINS[FAN_COUNT] = {0, 1, 3, 4};
   static constexpr int TACH_PINS[FAN_COUNT] = {5, 6, 7, 10};
-  static constexpr uint32_t PWM_FREQUENCY = 25000;
+  static constexpr uint32_t PWM_FREQUENCY = 1000;
   static constexpr uint32_t PWM_MAX_DUTY = 1023;
   static constexpr uint32_t USB_TIMEOUT_MS = 15000;
   static constexpr uint32_t RPM_INTERVAL_MS = 1000;
