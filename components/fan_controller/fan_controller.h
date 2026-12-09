@@ -352,10 +352,14 @@ class FanController : public esphome::Component {
       // pull-up drives the signal HIGH; ESP32 only pulls it LOW.
       // WARNING: ESP32-C3 GPIO is NOT 5 V tolerant. Direct connection is
       // safe only if the fan's PWM pull-up voltage is verified <= 3.3 V.
-      gpio_set_direction((gpio_num_t)PWM_PINS[i], GPIO_MODE_OUTPUT_OD);
-      // Do not let the ESP32's internal pull-up source a HIGH level.
-      // In open-drain mode HIGH must be high-impedance; the fan provides
-      // the pull-up on its PWM input.
+      // Keep the LEDC signal routed through the GPIO matrix. Do NOT use
+      // gpio_set_direction() here: it switches the pad back to GPIO output
+      // and disconnects the peripheral signal. gpio_od_enable() only sets
+      // the pad's open-drain driver bit without changing the matrix routing.
+      gpio_od_enable((gpio_num_t)PWM_PINS[i]);
+
+      // Disable the ESP32's internal pull-up and pull-down. The fan's PWM
+      // input pull-up provides the HIGH level; ESP32 only sinks the line.
       gpio_set_pull_mode((gpio_num_t)PWM_PINS[i], GPIO_FLOATING);
 
       setPwm_(i, initial_pwm);
