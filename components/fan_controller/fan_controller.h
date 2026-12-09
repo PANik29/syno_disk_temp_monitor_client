@@ -353,6 +353,10 @@ class FanController : public esphome::Component {
       // WARNING: ESP32-C3 GPIO is NOT 5 V tolerant. Direct connection is
       // safe only if the fan's PWM pull-up voltage is verified <= 3.3 V.
       gpio_set_direction((gpio_num_t)PWM_PINS[i], GPIO_MODE_OUTPUT_OD);
+      // Do not let the ESP32's internal pull-up source a HIGH level.
+      // In open-drain mode HIGH must be high-impedance; the fan provides
+      // the pull-up on its PWM input.
+      gpio_set_pull_mode((gpio_num_t)PWM_PINS[i], GPIO_FLOATING);
 
       setPwm_(i, initial_pwm);
     }
