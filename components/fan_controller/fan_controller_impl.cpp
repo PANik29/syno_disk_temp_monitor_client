@@ -1,4 +1,4 @@
-#include "fan_controller_impl_20261208.h"
+#include "fan_controller_impl.h"
 
 namespace esphome {
 namespace fan_controller {
