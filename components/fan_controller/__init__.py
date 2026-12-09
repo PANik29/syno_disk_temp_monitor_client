@@ -16,6 +16,6 @@ async def to_code(config):
     include_builtin_idf_component("esp_driver_gpio")
     include_builtin_idf_component("esp_http_server")
     include_builtin_idf_component("nvs_flash")
-    cg.add_global(cg.RawStatement('#include "esphome/components/fan_controller/fan_controller_impl_20261208.h"'))
+    cg.add_global(cg.RawStatement('#include "esphome/components/fan_controller/fan_controller_impl.h"'))
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
