@@ -190,7 +190,12 @@ class FanController : public esphome::Component {
   uint32_t last_control_ms_ = 0;
   uint32_t last_pulse_count_[FAN_COUNT]{};
   uint32_t kick_until_[FAN_COUNT]{};
+  // TACH pulses are spaced far apart at normal fan speeds. Reject
+  // edges closer than 5 ms (equivalent to >6000 RPM at 2 PPR) so 25 kHz
+  // PWM coupling cannot inflate the RPM counter.
+  static constexpr uint32_t TACH_MIN_INTERVAL_US = 5000;
   static volatile uint32_t pulse_count_[FAN_COUNT];
+  static volatile uint32_t last_tach_pulse_us_[FAN_COUNT];
   httpd_handle_t http_ = nullptr;
   SemaphoreHandle_t mutex_ = nullptr;
 
