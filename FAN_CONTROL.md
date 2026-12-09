@@ -11,7 +11,7 @@
 | Fan 3 | GPIO3 | GPIO7 |
 | Fan 4 | GPIO4 | GPIO10 |
 
-Распиновка задана в `components/fan_controller/fan_controller_impl.h`.
+Распиновка задана в `components/fan_controller/fan_controller.h`.
 
 - PWM: 25 кГц, логический сигнал 0–100%. Выход ESP32 нельзя подключать непосредственно к питанию вентилятора.
 - Для 2-pin вентилятора используйте подходящий N-MOSFET/драйвер в цепи питания вентилятора.
