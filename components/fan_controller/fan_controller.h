@@ -350,7 +350,8 @@ class FanController : public esphome::Component {
 
       // 4-wire fan PWM is open-collector/open-drain: the fan's internal
       // pull-up drives the signal HIGH; ESP32 only pulls it LOW.
-      // LEDC's HIGH state therefore becomes high-impedance, not 3.3 V.
+      // WARNING: ESP32-C3 GPIO is NOT 5 V tolerant. Direct connection is
+      // safe only if the fan's PWM pull-up voltage is verified <= 3.3 V.
       gpio_set_direction((gpio_num_t)PWM_PINS[i], GPIO_MODE_OUTPUT_OD);
 
       setPwm_(i, initial_pwm);
