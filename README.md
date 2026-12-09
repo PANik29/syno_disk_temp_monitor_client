@@ -73,7 +73,7 @@ ESP32-C3
 
 Распиновка задаётся в файле:
 
-`components/fan_controller/fan_controller_impl_20261208.h`
+`components/fan_controller/fan_controller_impl.h`
 
 Подробные рекомендации по подключению вентиляторов приведены в [FAN_CONTROL.md](FAN_CONTROL.md).
 
