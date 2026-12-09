@@ -1,3 +1,5 @@
+![Веб интерфейс](images/webinterface.png)
+
 # Synology Disk Temperature Monitor Client
 
 Клиентская часть системы мониторинга температуры дисков Synology NAS и автоматического управления вентиляторами на **ESP32-C3**.
