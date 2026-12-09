@@ -347,6 +347,12 @@ class FanController : public esphome::Component {
       channel.duty = (uint32_t)((uint64_t)(inverted ? 100 - initial_pwm : initial_pwm) * PWM_MAX_DUTY / 100);
       channel.hpoint = 0;
       ledc_channel_config(&channel);
+
+      // 4-wire fan PWM is open-collector/open-drain: the fan's internal
+      // pull-up drives the signal HIGH; ESP32 only pulls it LOW.
+      // LEDC's HIGH state therefore becomes high-impedance, not 3.3 V.
+      gpio_set_direction((gpio_num_t)PWM_PINS[i], GPIO_MODE_OUTPUT_OD);
+
       setPwm_(i, initial_pwm);
     }
   }
