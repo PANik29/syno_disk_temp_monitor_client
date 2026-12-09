@@ -66,6 +66,8 @@ function renderFanCards(){
    </section>
    <section class="section"><h3 class="section-title">При отсутствии температур</h3><label class="setting-row"><span>Аварийная скорость, PWM %<p class="setting-help">Используется после истечения общего времени ожидания</p></span><input class="setting-control" type="number" min="0" max="100" step="1" data-field="failsafe_pwm" value="${Number(fan.failsafe_pwm??100)}"></label></section>
    <label class="fan-enabled"><input type="checkbox" data-field="enabled" ${fan.enabled?'checked':''}> Канал включён</label>
+   <label class="fan-enabled"><input type="checkbox" data-field="invert_pwm" ${fan.invert_pwm?'checked':''}> Инвертировать PWM</label>
+   <p class="section-help">Меняет полярность управляющего сигнала PWM. Включайте только если этого требует схема подключения вентилятора.</p>
    </div><div class="fan-graph"><section class="section curve-section">
     <h3 class="section-title">Кривая охлаждения</h3>
     <p class="section-help">Зависимость скорости от температуры</p>
